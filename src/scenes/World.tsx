@@ -9,6 +9,7 @@ import { KittyCat, KCOATS } from '../characters/KittyCat';
 import { LivingRoom, Kitchen, Bedroom, Bathroom } from './House';
 import { Paradise } from './Paradise';
 import { Town, Festival, Contest } from './Outside';
+import { Museum, PlanetPineapple, Chapter2Actors } from './Chapter2';
 import { MiniTarget } from './Minigame';
 import { audio } from '../engine/audio';
 import type { SceneId } from '../engine/types';
@@ -225,6 +226,8 @@ function SceneSwitch({ scene }: { scene: SceneId }) {
     case 'town': return <Town />;
     case 'festival': return <Festival />;
     case 'contest': return <Contest />;
+    case 'museum': return <Museum />;
+    case 'planetpineapple': return <PlanetPineapple />;
   }
 }
 
@@ -263,6 +266,7 @@ export function World() {
       <PlayerController />
       <Suspense fallback={null}>
         <SceneSwitch scene={scene} />
+        <Chapter2Actors />
         <Player />
         <MiniTarget />
       </Suspense>

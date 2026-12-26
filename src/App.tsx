@@ -8,6 +8,7 @@ import { KittyCat, KCOATS, type Xform } from './characters/KittyCat';
 import { audio } from './engine/audio';
 import { run, advance, type ScriptAPI } from './engine/script';
 import { intro, resumeAdventure, beginAdventure } from './story/chapter1';
+import { resumeChapter2 } from './story/chapter2';
 import { TASKS, TASK_GOAL } from './data/tasks';
 import { ITEMS } from './data/items';
 import { SCENES, SPAWNS } from './data/scenes';
@@ -20,6 +21,26 @@ const GL_OPTS = { antialias: true, failIfMajorPerformanceCaveat: false, powerPre
 /* ================================================================== helpers */
 
 const ADVENTURE: Beat[] = ['paradise', 'town', 'festival', 'contest', 'cherry', 'gifts', 'planetBark'];
+
+/** Begin Chapter 2 from the Complete/Chapter screens. Keeps the cat's accessories; resets stage/flags. */
+function beginChapter2() {
+  audio.unlock();
+  game().setProgress((p) => ({
+    ...p,
+    started: true,
+    chapter: 2,
+    beat: 'c2_home',
+    scene: 'living',
+    flags: {},
+    chapter2Complete: false,
+    catPos: undefined,
+  }));
+  useGame.setState({ stage: {}, shot: null, overlay: null, line: null, choices: null, catEmote: 'idle', catBubble: null });
+  const sp = SPAWNS.living.default;
+  catXform.x = sp[0]; catXform.z = sp[1]; catXform.rot = sp[2] ?? 0; catXform.y = 0;
+  game().save();
+  setScreen('game');
+}
 
 const SPEAKER_NAME: Record<Speaker, string> = {
   narrator: 'Narrator',
@@ -65,6 +86,9 @@ function StaticCat({ big }: { big?: boolean }) {
 function MainMenu() {
   const hasSave = useGame((s) => s.hasSave);
   const complete = useGame((s) => s.progress.chapter1Complete);
+  const chapter = useGame((s) => s.progress.chapter ?? 1);
+  const ch2done = useGame((s) => !!s.progress.chapter2Complete);
+  const ch2InProgress = chapter === 2 && !ch2done;
   const [confirmNew, setConfirmNew] = useState(false);
 
   const cont = () => { audio.unlock(); setScreen('game'); };
@@ -84,8 +108,9 @@ function MainMenu() {
         <div className="sub">A silly story about a cat, a hat, and a problem.</div>
       </div>
       <div className="menu-buttons">
-        {hasSave && !complete && <button className="btn primary big" onClick={cont}>Continue</button>}
-        {complete && <button className="btn primary big" onClick={() => setScreen('complete')}>View Ending</button>}
+        {ch2InProgress && <button className="btn primary big" onClick={cont}>Continue Chapter 2</button>}
+        {!ch2InProgress && hasSave && !complete && <button className="btn primary big" onClick={cont}>Continue</button>}
+        {!ch2InProgress && complete && <button className="btn primary big" onClick={() => setScreen('complete')}>View Ending</button>}
         {!confirmNew ? (
           <button className={`btn big ${hasSave ? '' : 'primary'}`} onClick={() => (hasSave ? setConfirmNew(true) : fresh())}>{hasSave ? 'New Game' : 'Start'}</button>
         ) : (
@@ -109,23 +134,40 @@ function MainMenu() {
 function Chapters() {
   const hasSave = useGame((s) => s.hasSave);
   const complete = useGame((s) => s.progress.chapter1Complete);
-  const play = () => {
+  const chapter = useGame((s) => s.progress.chapter ?? 1);
+  const ch2done = useGame((s) => !!s.progress.chapter2Complete);
+  const ch2InProgress = chapter === 2 && !ch2done;
+  const ch1InProgress = chapter === 1 && hasSave && !complete;
+
+  const playCh1 = () => {
     audio.unlock();
-    if (complete) { setScreen('complete'); return; }
-    if (!hasSave) { game().newGame(); const sp = SPAWNS.living.default; catXform.x = sp[0]; catXform.z = sp[1]; catXform.rot = sp[2] ?? 0; }
+    // start fresh when there's no save, when replaying a finished game, or when currently in chapter 2
+    if (!hasSave || chapter === 2 || complete) { game().newGame(); const sp = SPAWNS.living.default; catXform.x = sp[0]; catXform.z = sp[1]; catXform.rot = sp[2] ?? 0; }
     setScreen('game');
   };
+  const ch1Label = ch2done || complete ? 'Replay' : ch1InProgress ? 'Continue' : 'Play';
+
   return (
     <div className="screen menu-bg">
       <div className="panel">
         <h2>Chapters</h2>
         <div className="row">
-          <div><b>Chapter 1 — The Pineapple Problem</b><div className="foot-note">{complete ? 'Completed ✔' : hasSave ? 'In progress' : 'A cat. A hat. A door that should not exist.'}</div></div>
-          <button className="btn primary" onClick={play}>{complete ? 'View Ending' : hasSave ? 'Continue' : 'Play'}</button>
+          <div><b>Chapter 1 — The Pineapple Problem</b><div className="foot-note">{complete ? 'Completed ✔' : ch1InProgress ? 'In progress' : 'A cat. A hat. A door that should not exist.'}</div></div>
+          <button className="btn primary" onClick={playCh1}>{ch1Label}</button>
         </div>
         <div className="row">
-          <div><b>Chapter 2 — ???</b><div className="foot-note">{complete ? 'The journey continues… soon.' : 'Finish Chapter 1 to unlock.'}</div></div>
-          <button className="btn" disabled={!complete} onClick={() => setScreen('comingsoon')}>Coming Soon</button>
+          <div><b>Chapter 2 — Planet Pineapple</b><div className="foot-note">{!complete ? 'Finish Chapter 1 to unlock.' : ch2done ? 'Completed ✔' : ch2InProgress ? 'In progress' : 'A museum. A portal. A very bad idea.'}</div></div>
+          {!complete
+            ? <button className="btn" disabled>Locked</button>
+            : ch2done
+              ? <button className="btn primary" onClick={() => setScreen('complete')}>View Ending</button>
+              : ch2InProgress
+                ? <button className="btn primary" onClick={() => { audio.unlock(); setScreen('game'); }}>Continue</button>
+                : <button className="btn primary" onClick={beginChapter2}>Play</button>}
+        </div>
+        <div className="row">
+          <div><b>Chapter 3 — ???</b><div className="foot-note">{ch2done ? 'The journey continues… soon.' : 'Finish Chapter 2 to unlock.'}</div></div>
+          <button className="btn" disabled={!ch2done} onClick={() => setScreen('comingsoon')}>Coming Soon</button>
         </div>
         <div style={{ height: 10 }} />
         <button className="btn ghost" onClick={() => setScreen('menu')}>← Back</button>
@@ -463,8 +505,15 @@ function Game() {
   // resume the story once when the game screen mounts
   useEffect(() => {
     const p = game().progress;
-    if (p.beat === 'done' || p.chapter1Complete) { setScreen('complete'); return; }
     if (p.catPos) { catXform.x = p.catPos[0]; catXform.z = p.catPos[1]; }
+    // Chapter 2
+    if ((p.chapter ?? 1) === 2) {
+      if (p.beat === 'c2_done' || p.chapter2Complete) { setScreen('complete'); return; }
+      run((s) => resumeChapter2(s, p.beat));
+      return;
+    }
+    // Chapter 1
+    if (p.beat === 'done' || p.chapter1Complete) { setScreen('complete'); return; }
     if (p.beat === 'intro') run(intro);
     else if (ADVENTURE.includes(p.beat)) run((s) => resumeAdventure(s, p.beat));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -529,8 +578,14 @@ function StatueCanvas() {
 }
 
 function Complete() {
+  const ch2done = useGame((s) => !!s.progress.chapter2Complete);
+  return ch2done ? <CompleteCh2 /> : <CompleteCh1 />;
+}
+
+function CompleteCh1() {
   const count = useGame((s) => s.taskCount());
   const items = useGame((s) => s.progress.items.length);
+  const replay = () => { game().newGame(); setScreen('game'); };
   return (
     <div className="screen complete-bg">
       <ConfettiLayer />
@@ -546,7 +601,49 @@ function Complete() {
           <div className="stat"><b>1</b>mystery prize</div>
         </div>
         <div className="col" style={{ gap: 10 }}>
-          <button className="btn primary big" onClick={() => setScreen('comingsoon')}>What happens next? →</button>
+          <button className="btn primary big" onClick={beginChapter2}>Start Chapter 2 →</button>
+          <button className="btn" onClick={replay}>Replay Chapter 1</button>
+          <button className="btn" onClick={() => setScreen('menu')}>Main Menu</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CompleteCh2() {
+  return (
+    <div className="screen coming-bg">
+      <ConfettiLayer />
+      <div className="panel museum">
+        <h2>Chapter 2 Complete!</h2>
+        <p style={{ marginTop: -8, fontWeight: 600 }}>“Planet Pineapple”</p>
+        <p className="title-font" style={{ fontSize: 24, color: 'var(--pine)', margin: '2px 0' }}>TO BE CONTINUED…</p>
+        {/* the exhausted trio */}
+        <div className="ending-trio" aria-hidden>
+          <div className="et"><div className="ic">🐈‍⬛</div><div className="lb">You</div></div>
+          <div className="et"><div className="ic">🐶</div><div className="lb">Lucky</div></div>
+          <div className="et"><div className="ic">😵‍💫</div><div className="lb">Narrator</div></div>
+        </div>
+        <div className="coming-banner" style={{ margin: '4px auto' }}>Chapter 3 — Coming Soon</div>
+        <div className="dialogue" style={{ textAlign: 'left', marginTop: 4 }}>
+          <div className="who narrator">Narrator</div>
+          <div className="text" style={{ color: 'var(--ink)' }}>“Please. No more pineapples.”</div>
+        </div>
+        <div className="dialogue" style={{ textAlign: 'left' }}>
+          <div className="who cat">You (a cat)</div>
+          <div className="text action" style={{ color: 'var(--ink)' }}>*proudly holds up a pineapple* 🍍</div>
+        </div>
+        <div className="dialogue" style={{ textAlign: 'left' }}>
+          <div className="who narrator">Narrator</div>
+          <div className="text" style={{ color: 'var(--ink)' }}>“…”</div>
+        </div>
+        <div className="dialogue" style={{ textAlign: 'left' }}>
+          <div className="who narrator">Narrator</div>
+          <div className="text shout" style={{ color: 'var(--ink)' }}>“I SAID NO MORE PINEAPPLES!”</div>
+        </div>
+        <div className="col" style={{ gap: 10, marginTop: 6 }}>
+          <button className="btn primary big" onClick={beginChapter2}>Replay Chapter 2</button>
+          <button className="btn" onClick={() => setScreen('chapters')}>Chapter Select</button>
           <button className="btn" onClick={() => setScreen('menu')}>Main Menu</button>
         </div>
       </div>
@@ -555,14 +652,12 @@ function Complete() {
 }
 
 function ComingSoon() {
-  const replay = () => { game().newGame(); setScreen('game'); };
   return (
     <div className="screen coming-bg">
       <div className="panel">
         <div className="coming-banner">A new adventure is growing</div>
-        <h2>Chapter 2</h2>
+        <h2>Chapter 3</h2>
         <p className="title-font" style={{ fontSize: 34, color: 'var(--pine)', margin: '2px 0 6px' }}>COMING SOON…</p>
-        {/* mysterious silhouette hint */}
         <div className="coming-mystery" aria-hidden>
           <div className="cm-cat">🐈‍⬛</div>
           <div className="cm-hat">🍍</div>
@@ -570,15 +665,10 @@ function ComingSoon() {
         </div>
         <div className="dialogue" style={{ textAlign: 'left', marginTop: 4 }}>
           <div className="who narrator">Narrator</div>
-          <div className="text" style={{ color: 'var(--ink)' }}>“Oh no. There’s MORE?”</div>
-        </div>
-        <div className="dialogue" style={{ textAlign: 'left' }}>
-          <div className="who narrator">Narrator</div>
-          <div className="text" style={{ color: 'var(--ink)' }}>“I knew I should’ve retired.”</div>
+          <div className="text" style={{ color: 'var(--ink)' }}>“Please. No more pineapples.”</div>
         </div>
         <div className="col" style={{ gap: 10, marginTop: 6 }}>
-          <button className="btn primary big" onClick={replay}>Replay Chapter 1</button>
-          <button className="btn" onClick={() => setScreen('menu')}>Back to Main Menu</button>
+          <button className="btn primary big" onClick={() => setScreen('menu')}>Back to Main Menu</button>
         </div>
       </div>
     </div>
@@ -606,7 +696,7 @@ export function App() {
   // lightweight debug/test hook (harmless; this is a client-only game)
   useEffect(() => {
     (window as unknown as { PCPH?: unknown }).PCPH = {
-      game, run, beginAdventure,
+      game, run, beginAdventure, beginChapter2, resumeChapter2,
       completeAllTasks: () => game().setProgress((p) => ({ ...p, tasks: TASKS.map((t) => t.id), deeds: TASKS.length, beat: 'house' })),
     };
   }, []);

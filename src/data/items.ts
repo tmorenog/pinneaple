@@ -20,4 +20,6 @@ export const ITEMS: Record<string, ItemDef> = {
   collar: { id: 'collar', name: 'Pineapple Collar', icon: '📿', wearable: true, desc: 'A special collar from your owner, with a little pineapple tag. Tap it to look closer…' },
   bow: { id: 'bow', name: 'Tail Bow', icon: '🎀', wearable: true, desc: 'A green bow for your tail. Very fancy. Very dashing.' },
   boots: { id: 'boots', name: 'Boots', icon: '👢', wearable: true, desc: 'Four tiny yellow boots. You walk funny in them for the first ten minutes.' },
+  // Chapter 2
+  picnicLoot: { id: 'picnicLoot', name: 'Picnic Pineapple', icon: '🧺', desc: 'Liberated from a picnic basket on the way to the museum. It was a gift. (It was not a gift.)' },
 };
