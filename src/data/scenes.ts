@@ -17,6 +17,8 @@ export const SPAWNS: Record<SceneId, Record<string, Spawn>> = {
   // Chapter 2
   museum: { default: [-4.5, 1.6, Math.PI / 2], town: [-4.5, 1.6, Math.PI / 2], planetpineapple: [3.4, 1.4, -Math.PI / 2] },
   planetpineapple: { default: [-3.5, 2.4, Math.PI / 2], museum: [-3.5, 2.4, Math.PI / 2] },
+  // Chapter 3
+  space: { default: [-2.0, 1.4, Math.PI / 2], town: [-2.0, 1.4, Math.PI / 2] },
 };
 
 export interface SceneConfig {
@@ -42,6 +44,8 @@ export const SCENES: Record<SceneId, SceneConfig> = {
   // Chapter 2
   museum: { name: 'Space Museum', music: 'town', bounds: [-6, 6, -0.4, 3.4], cam: { pos: [0, 8.5, 15.5], target: [0, 1.6, -0.5], fov: 36 }, sky: '#242a5e' },
   planetpineapple: { name: 'Planet Pineapple', music: 'paradise', bounds: [-7, 7, -0.4, 4], cam: { pos: [0, 8, 16], target: [0, 1.8, -0.5], fov: 40 }, sky: '#ffcf3f' },
+  // Chapter 3
+  space: { name: 'The Meowy Way', music: 'paradise', bounds: [-7, 7, -0.6, 3.6], cam: { pos: [0, 7.5, 15.5], target: [0, 1.8, -0.5], fov: 42 }, sky: '#140d2e' },
 };
 
 export interface Shot {
@@ -67,6 +71,13 @@ export const SHOTS: Partial<Record<SceneId, Record<string, Shot>>> = {
   town: {
     lucky: { pos: [1.8, 2.6, 6.6], target: [0.8, 0.8, 1], fov: 34 },
     picnic: { pos: [-3.4, 2.2, 6.2], target: [-4.2, 0.6, 1.4], fov: 32 },
+    well: { pos: [3.0, 2.6, 6.4], target: [3.8, 0.6, 1.2], fov: 34 },
+  },
+  space: {
+    wide: { pos: [0, 6.5, 13.5], target: [0, 1.9, -0.5], fov: 44 },
+    lucky: { pos: [-1.4, 2.8, 7], target: [-2.4, 1.4, 1], fov: 36 },
+    overlord: { pos: [0, 4.2, 11], target: [0, 3.2, -1.2], fov: 44 },
+    star: { pos: [1.4, 3.4, 8.5], target: [2.2, 2.6, -0.5], fov: 40 },
   },
   museum: {
     wide: { pos: [0, 6, 13], target: [0, 1.6, -0.5], fov: 38 },

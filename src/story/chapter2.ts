@@ -167,12 +167,12 @@ async function roloScene(s: ScriptAPI) {
   await s.n('DON’T GIVE THEM IDEAS!!!', 'furious', true);
   s.stage('rolo', false);
   s.stage('george', false);
-  // jump out, back to the real world with a store-sized pineapple
-  await s.goto('living', 'planetpineapple');
+  // jump BACK OUT of the pineapple world — through the portal to the museum (NOT home yet)
+  await s.goto('museum', 'planetpineapple');
   s.stage('ch2lucky', true);
   s.stage('giant', 0);
   s.stage('ppPortal', 0);
-  s.shot('pile');
+  s.shot('wide');
   await ramp(s, 'giantHome', 0, 1, 500);
   await s.cat('That must be the size of the Eiffel Tower!', 'MRROW!', 'sparkle');
   await s.say('lucky', 'I know right!', { mood: 'calm' });
@@ -181,7 +181,7 @@ async function roloScene(s: ScriptAPI) {
 /* ------------------------------------------------------------------ Scene 7: The Pineapple Explosion */
 
 async function explosionScene(s: ScriptAPI) {
-  s.shot('pile');
+  s.shot('wide');
   await s.wait(250);
   await s.n('Inside the enormous pineapple are thousands of miniature pineapple-themed objects. They spill out everywhere.', 'shocked');
   // the giant bursts into a huge pile of minis
@@ -206,12 +206,16 @@ async function explosionScene(s: ScriptAPI) {
 /* ------------------------------------------------------------------ Scene 8: The Great Pineapple Feast */
 
 async function feastScene(s: ScriptAPI) {
-  // single dramatic choice
+  // single dramatic choice — THIS is when they actually run home
   await s.choose([{ text: 'Run home and steal the thousands of pineapples!', sub: '(obviously)', icon: '🍍' }]);
-  await s.act('*shoves A LOT of pineapple objects inside the house*', 'zoomies');
-  await ramp(s, 'pile', 1, 1, 10);
-  await s.n('I CAN’T LOOK!', 'furious', true);
+  s.stage('pile', 0);
+  s.stage('giantHome', 0);
+  await s.goto('living', 'town');
   s.stage('ch2lucky', true);
+  s.stage('pile', 1);
+  s.shot('pile');
+  await s.act('*shoves A LOT of pineapple objects inside the house*', 'zoomies');
+  await s.n('I CAN’T LOOK!', 'furious', true);
   await s.say('lucky', 'Why don’t we eat it all?', { mood: 'calm' });
   const eat = await s.choose([
     { text: 'OF COURSE I’LL EAT IT EVEN IF IT’S A BILLION GAZILLION TIMES!', sub: '(a hungry meow)' },

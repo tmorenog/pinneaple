@@ -10,6 +10,7 @@ import { P, pineappleTexture, signTexture } from '../three/toon';
 import { Pineapple, Crown } from '../characters/Pineapple';
 import { Lucky } from '../characters/Lucky';
 import { Person } from '../characters/People';
+import { PineMonster } from '../characters/PineMonster';
 import { useGame } from '../store/game';
 
 /* ------------------------------------------------------------------ shared props */
@@ -271,10 +272,10 @@ export function Chapter2Actors() {
       {scene === 'living' && lucky && (
         <group position={[1.4, 0, 0.7]} rotation={[0, -0.4, 0]}><Lucky mood="happy" /></group>
       )}
-      {scene === 'living' && giantHome > 0.01 && (
+      {(scene === 'living' || scene === 'museum') && giantHome > 0.01 && (
         <group position={[0, 0, -0.6]} scale={giantHome}><Pineapple s={4.5} /></group>
       )}
-      {scene === 'living' && pile > 0.01 && (
+      {(scene === 'living' || scene === 'museum') && pile > 0.01 && (
         <group position={[0, 0, 0.4]}><PineapplePile amount={pile} /></group>
       )}
       {scene === 'living' && tiny && <TinyRoller />}
@@ -293,10 +294,10 @@ export function Chapter2Actors() {
         <group position={[-2.6, 0, 1.4]} rotation={[0, 0.4, 0]}><Lucky mood="excited" /></group>
       )}
       {scene === 'planetpineapple' && rolo && (
-        <group position={[3.6, 0, -0.2]} rotation={[0, -0.5, 0]}><Person shirt="#6fae6f" pants="#3a5a3a" hair="#2a3a2a" hatColor="#4a7a4a" mood="idle" /></group>
+        <group position={[3.6, 0, -0.2]} rotation={[0, -0.5, 0]}><PineMonster body={P.pine} mood="idle" shades s={1.05} seed={1} /></group>
       )}
       {scene === 'planetpineapple' && george && (
-        <group position={[4.8, 0, 0.3]} rotation={[0, -0.7, 0]}><Person shirt="#d06a6a" pants="#5a3a3a" hair="#3a2020" hatColor="#a04a4a" mood="talk" /></group>
+        <group position={[4.9, 0, 0.3]} rotation={[0, -0.7, 0]}><PineMonster body="#e89a2a" mood="angry" s={1.3} seed={2} /></group>
       )}
     </group>
   );

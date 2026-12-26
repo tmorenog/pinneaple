@@ -35,13 +35,13 @@ export const api = {
   n(text: string, mood: NarratorMood = 'calm', shout = false) {
     return api.say('narrator', text, { mood, shout });
   },
-  /** The cat "talks": a meow, with what it means underneath. */
-  async cat(translation?: string, meow = 'Meow!', emote: CatEmote = 'meow') {
+  /** The cat "talks": we show the actual words it means (it still meows out loud).
+   *  The second arg is kept for call compatibility but no longer shown on screen. */
+  async cat(words?: string, _meow = 'Meow!', emote: CatEmote = 'meow') {
+    const text = words ?? '…';
     api.emote(emote);
-    audio.meow(1 + Math.random() * 0.2, Math.min(0.9, 0.3 + meow.length * 0.03));
-    useGame.setState({ catBubble: meow });
-    await api.say('cat', meow, { translation });
-    useGame.setState({ catBubble: null });
+    audio.meow(1 + Math.random() * 0.2, Math.min(0.9, 0.3 + text.length * 0.02));
+    await api.say('cat', text);
   },
   /** A stage direction for the cat, e.g. "*paws at the pineapple*". */
   async act(text: string, emote: CatEmote = 'paw') {
@@ -135,6 +135,11 @@ export const api = {
   /** Mark Chapter 2 finished. */
   complete2() {
     game().setProgress((p) => ({ ...p, chapter2Complete: true }));
+    game().save();
+  },
+  /** Mark Chapter 3 finished. */
+  complete3() {
+    game().setProgress((p) => ({ ...p, chapter3Complete: true }));
     game().save();
   },
   /** Persist progress now. */
