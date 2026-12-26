@@ -12,8 +12,6 @@ import { MiniTarget } from './Minigame';
 import { audio } from '../engine/audio';
 import type { SceneId } from '../engine/types';
 
-const V = new THREE.Vector3();
-
 function CameraRig() {
   const { camera } = useThree();
   const target = useRef(new THREE.Vector3(0, 1, 0));
@@ -114,9 +112,12 @@ function PlayerController() {
 function Player() {
   const emote = useGame((s) => s.catEmote);
   const items = useGame((s) => s.progress.items);
-  const hatPop = useGame((s) => (s.stage.hatPop as number | undefined) ?? (s.progress.items.includes('hat') ? 1 : 0));
+  const flags = useGame((s) => s.progress.flags);
+  const stageHatPop = useGame((s) => s.stage.hatPop as number | undefined);
   const scene = useGame((s) => s.progress.scene);
   const hidden = useGame((s) => !!s.stage.hideCat);
+  const worn = (id: string) => items.includes(id) && !flags['off_' + id];
+  const hatPop = stageHatPop ?? (worn('hat') ? 1 : 0);
   if (scene === 'paradise' || hidden) return null;
   return (
     <KittyCat
@@ -125,9 +126,9 @@ function Player() {
       emote={emote}
       hat={hatPop > 0}
       hatPop={hatPop}
-      collar={items.includes('collar')}
-      bow={items.includes('bow')}
-      boots={items.includes('boots')}
+      collar={worn('collar')}
+      bow={worn('bow')}
+      boots={worn('boots')}
       groundY={() => catXform.y}
       onClick={() => {
         if (game().busy) return;

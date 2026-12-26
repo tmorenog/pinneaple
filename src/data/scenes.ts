@@ -13,7 +13,7 @@ export const SPAWNS: Record<SceneId, Record<string, Spawn>> = {
   paradise: { default: [0, 3, Math.PI] },
   town: { default: [-7.2, 1.2, Math.PI / 2], living: [-7.2, 1.2, Math.PI / 2], festival: [8.6, 1.4, -Math.PI / 2] },
   festival: { default: [-8.4, 1.6, Math.PI / 2], town: [-8.4, 1.6, Math.PI / 2] },
-  contest: { default: [0, 1.6, 0] },
+  contest: { default: [0, 0.7, 0] },
 };
 
 export interface SceneConfig {

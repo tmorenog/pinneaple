@@ -1,24 +1,596 @@
-import { Canvas, useFrame } from '@react-three/fiber';
+// The whole front-end: menus, the in-game HUD, dialogue, choices, overlays (tasks / inventory /
+// cat menu / pause), transitions, and the Chapter 1 Complete + Chapter 2 Coming Soon screens.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { useGame, game, catXform } from './store/game';
+import { World } from './scenes/World';
 import { KittyCat, KCOATS, type Xform } from './characters/KittyCat';
-import { useMemo } from 'react';
+import { audio } from './engine/audio';
+import { run, advance, type ScriptAPI } from './engine/script';
+import { intro, resumeAdventure, beginAdventure } from './story/chapter1';
+import { TASKS, TASK_TOTAL } from './data/tasks';
+import { ITEMS } from './data/items';
+import { SCENES, SPAWNS } from './data/scenes';
+import type { Beat, Screen, Speaker } from './engine/types';
 
-function Walker() {
-  const x = useMemo<Xform>(() => ({ x: -0.9, z: 0, rot: Math.PI / 2 }), []);
-  useFrame(({ clock }) => { const t = clock.elapsedTime; x.x = -0.9 + ((t * 0.55) % 1.6); x.rot = Math.PI / 2; });
-  return <KittyCat xform={x} hat collar bow boots />;
+/* ================================================================== helpers */
+
+const ADVENTURE: Beat[] = ['paradise', 'town', 'festival', 'contest', 'cherry', 'gifts', 'planetBark'];
+
+const SPEAKER_NAME: Record<Speaker, string> = {
+  narrator: 'Narrator',
+  cat: 'You (a cat)',
+  lucky: 'Lucky',
+  cherry: 'Cherry',
+  owner: 'Your Human',
+  host: 'The Host',
+  god: 'Pineapple God',
+  contestant: 'Contestant',
+};
+
+function setScreen(s: Screen) { game().setScreen(s); }
+
+/* ================================================================== menu hero */
+
+function HeroCat() {
+  const x = useMemo<Xform>(() => ({ x: 0, y: 0, z: 0, rot: 0.4 }), []);
+  return (
+    <Canvas camera={{ position: [1.0, 1.4, 4.4], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0.55, 0)} dpr={[1, 1.6]} gl={{ antialias: true }}>
+      <hemisphereLight args={['#fff6e0', '#c9a8d8', 1.4]} />
+      <directionalLight position={[3, 6, 4]} intensity={2.1} />
+      <KittyCat xform={x} coat={KCOATS.pineCat} emote="happy" hat collar bow boots scale={2.4} />
+    </Canvas>
+  );
 }
 
-export function App() {
-  const s = useMemo<Xform>(() => ({ x: 0.05, z: -0.5, rot: 0.4 }), []);
-  const c = useMemo<Xform>(() => ({ x: 0.9, z: -0.3, rot: -0.5 }), []);
+/* ================================================================== main menu */
+
+function MainMenu() {
+  const hasSave = useGame((s) => s.hasSave);
+  const complete = useGame((s) => s.progress.chapter1Complete);
+  const [confirmNew, setConfirmNew] = useState(false);
+
+  const cont = () => { audio.unlock(); setScreen('game'); };
+  const fresh = () => {
+    audio.unlock();
+    game().newGame();
+    const sp = SPAWNS.living.default;
+    catXform.x = sp[0]; catXform.z = sp[1]; catXform.rot = sp[2] ?? 0; catXform.y = 0;
+    setScreen('game');
+  };
+
   return (
-    <Canvas shadows camera={{ position: [0.6, 0.8, 2.4], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0.5, 0.45, -0.3)} style={{ background: '#ffe9a8' }}>
-      <hemisphereLight args={['#fff6e0', '#c9a8d8', 1.4]} />
-      <directionalLight position={[3, 6, 4]} intensity={2.2} castShadow />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[10, 10]} /><meshToonMaterial color="#f2c98f" /></mesh>
-      <Walker />
-      <KittyCat xform={s} hat emote="sit" />
-      <KittyCat xform={c} coat={KCOATS.cherry} emote="happy" />
+    <div className="screen menu-bg">
+      <div className="hero-canvas"><HeroCat /></div>
+      <div className="logo">
+        <h1 className="title-font">PINEAPPLE CAT<br /><span className="l2">PINEAPPLE HAT</span></h1>
+        <div className="sub">A silly story about a cat, a hat, and a problem.</div>
+      </div>
+      <div className="menu-buttons">
+        {hasSave && !complete && <button className="btn primary big" onClick={cont}>Continue</button>}
+        {complete && <button className="btn primary big" onClick={() => setScreen('complete')}>View Ending</button>}
+        {!confirmNew ? (
+          <button className={`btn big ${hasSave ? '' : 'primary'}`} onClick={() => (hasSave ? setConfirmNew(true) : fresh())}>{hasSave ? 'New Game' : 'Start'}</button>
+        ) : (
+          <div className="pill" style={{ flexDirection: 'column', gap: 8, padding: 14 }}>
+            <span>Erase your save and start over?</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn coral" onClick={fresh}>Yes, new game</button>
+              <button className="btn" onClick={() => setConfirmNew(false)}>Cancel</button>
+            </div>
+          </div>
+        )}
+        <button className="btn big" onClick={() => setScreen('chapters')}>Chapters</button>
+        <button className="btn big" onClick={() => setScreen('settings')}>Settings</button>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== chapters */
+
+function Chapters() {
+  const hasSave = useGame((s) => s.hasSave);
+  const complete = useGame((s) => s.progress.chapter1Complete);
+  const play = () => {
+    audio.unlock();
+    if (complete) { setScreen('complete'); return; }
+    if (!hasSave) { game().newGame(); const sp = SPAWNS.living.default; catXform.x = sp[0]; catXform.z = sp[1]; catXform.rot = sp[2] ?? 0; }
+    setScreen('game');
+  };
+  return (
+    <div className="screen menu-bg">
+      <div className="panel">
+        <h2>Chapters</h2>
+        <div className="row">
+          <div><b>Chapter 1 — The Pineapple Problem</b><div className="foot-note">{complete ? 'Completed ✔' : hasSave ? 'In progress' : 'A cat. A hat. A door that should not exist.'}</div></div>
+          <button className="btn primary" onClick={play}>{complete ? 'View Ending' : hasSave ? 'Continue' : 'Play'}</button>
+        </div>
+        <div className="row">
+          <div><b>Chapter 2 — ???</b><div className="foot-note">{complete ? 'The journey continues… soon.' : 'Finish Chapter 1 to unlock.'}</div></div>
+          <button className="btn" disabled={!complete} onClick={() => setScreen('comingsoon')}>Coming Soon</button>
+        </div>
+        <div style={{ height: 10 }} />
+        <button className="btn ghost" onClick={() => setScreen('menu')}>← Back</button>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== settings */
+
+function Seg<T extends string>({ options, value, onChange }: { options: readonly T[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="seg">
+      {options.map((o) => (
+        <button key={o} className={value === o ? 'on' : ''} onClick={() => { onChange(o); audio.click(); }}>{o}</button>
+      ))}
+    </div>
+  );
+}
+
+function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return <button className={`btn ${on ? 'mint' : ''}`} onClick={() => { onChange(!on); audio.click(); }}>{on ? 'On' : 'Off'}</button>;
+}
+
+function SettingsControls() {
+  const s = useGame((x) => x.settings);
+  const set = useGame((x) => x.setSettings);
+  return (
+    <>
+      <div className="row"><span>🎵 Music</span><input type="range" min={0} max={1} step={0.05} value={s.music} onChange={(e) => { set({ music: +e.target.value }); audio.applyVolumes(); }} /></div>
+      <div className="row"><span>🔊 Sound</span><input type="range" min={0} max={1} step={0.05} value={s.sfx} onChange={(e) => { set({ sfx: +e.target.value }); audio.applyVolumes(); }} onMouseUp={() => audio.pop()} /></div>
+      <div className="row"><span>💬 Text Speed</span><Seg options={['slow', 'normal', 'fast', 'instant'] as const} value={s.textSpeed} onChange={(v) => set({ textSpeed: v })} /></div>
+      <div className="row"><span>✨ Graphics</span><Seg options={['low', 'high'] as const} value={s.quality} onChange={(v) => set({ quality: v })} /></div>
+      <div className="row"><span>🎬 Reduce Motion</span><Toggle on={s.reduceMotion} onChange={(v) => set({ reduceMotion: v })} /></div>
+      <div className="row"><span>🔆 Hints (sparkles)</span><Toggle on={s.hints} onChange={(v) => set({ hints: v })} /></div>
+    </>
+  );
+}
+
+function Settings() {
+  return (
+    <div className="screen menu-bg">
+      <div className="panel">
+        <h2>Settings</h2>
+        <SettingsControls />
+        <div className="row"><span>Erase Save</span><button className="btn coral" onClick={() => { if (confirm('Erase your saved game?')) { game().resetAll(); } }}>Erase</button></div>
+        <div style={{ height: 10 }} />
+        <button className="btn ghost" onClick={() => setScreen('menu')}>← Back</button>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== dialogue */
+
+function DialogueBox() {
+  const line = useGame((s) => s.line);
+  const speed = useGame((s) => s.settings.textSpeed);
+  const [shown, setShown] = useState(0);
+  const full = line?.text ?? '';
+
+  useEffect(() => {
+    if (!line) return;
+    if (speed === 'instant') { setShown(full.length); return; }
+    setShown(0);
+    const per = speed === 'slow' ? 46 : speed === 'fast' ? 11 : 24;
+    let i = 0;
+    const id = window.setInterval(() => {
+      i++;
+      setShown(i);
+      if (i % 2 === 0) audio.blip(line.speaker);
+      if (i >= full.length) window.clearInterval(id);
+    }, per);
+    return () => window.clearInterval(id);
+  }, [full, speed, line]);
+
+  if (!line) return null;
+  const done = shown >= full.length;
+  const name = line.name || SPEAKER_NAME[line.speaker];
+  const click = () => { if (!done) setShown(full.length); else advance(); };
+  return (
+    <div className="dialogue" onClick={click}>
+      <div className={`who ${line.speaker}`}>{name}</div>
+      <div className={`text ${line.shout ? 'shout' : ''} ${line.action ? 'action' : ''}`}>{full.slice(0, shown)}</div>
+      {line.translation && done && <div className="trans">“{line.translation}”</div>}
+      {done && <div className="next">▼</div>}
+    </div>
+  );
+}
+
+function Choices() {
+  const choices = useGame((s) => s.choices);
+  if (!choices) return null;
+  return (
+    <div className="choices">
+      {choices.map((c, i) => (
+        <button key={i} className="choice" onClick={() => { const r = game().choiceResolve; if (r) r(i); }}>
+          {c.icon && <span style={{ fontSize: 22 }}>{c.icon}</span>}
+          <span>{c.text}{c.sub && <span className="sub"> {c.sub}</span>}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ================================================================== toasts / confetti / minigame */
+
+function Toasts() {
+  const toasts = useGame((s) => s.toasts);
+  return (
+    <div className="toasts">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast ${t.kind || ''}`}><span className="ic">{t.icon}</span><span>{t.text}</span></div>
+      ))}
+    </div>
+  );
+}
+
+function Confetti() {
+  const bits = useMemo(
+    () =>
+      Array.from({ length: 70 }).map(() => ({
+        left: Math.random() * 100,
+        delay: Math.random() * 0.3,
+        dur: 1.4 + Math.random() * 1.3,
+        col: ['#ffd24a', '#ff8f7a', '#a8e6cf', '#c9b8ff', '#9fdcff'][Math.floor(Math.random() * 5)],
+        rot: Math.random() * 360,
+      })),
+    [],
+  );
+  return (
+    <>
+      {bits.map((b, i) => (
+        <i key={i} style={{ left: b.left + '%', background: b.col, animationDuration: b.dur + 's', animationDelay: b.delay + 's', transform: `rotate(${b.rot}deg)` }} />
+      ))}
+    </>
+  );
+}
+
+function ConfettiLayer() {
+  const n = useGame((s) => s.confetti);
+  const reduce = useGame((s) => s.settings.reduceMotion);
+  const [burst, setBurst] = useState(0);
+  useEffect(() => { if (n > 0) setBurst((b) => b + 1); }, [n]);
+  if (reduce || burst === 0) return null;
+  return <div className="confetti"><Confetti key={burst} /></div>;
+}
+
+function MinigameHud() {
+  const mg = useGame((s) => s.minigame);
+  const totalRef = useRef(1);
+  const was = useRef(false);
+  useEffect(() => {
+    const on = !!mg;
+    if (on && !was.current && mg) totalRef.current = mg.timeLeft;
+    was.current = on;
+  });
+  if (!mg) return null;
+  const target = mg.kind === 'toyChase' ? 'pineapple toy' : mg.kind === 'laser' ? 'red dot' : 'tissues';
+  const pct = Math.max(0, Math.min(100, (mg.timeLeft / totalRef.current) * 100));
+  return (
+    <div className="mg-hud">
+      <div className="mg-hits">{mg.hits} / {mg.needed}</div>
+      <div className="mg-bar"><div style={{ width: pct + '%' }} /></div>
+      <div className="pill">Tap the {target}! ⏱ {Math.ceil(mg.timeLeft)}s</div>
+    </div>
+  );
+}
+
+/* ================================================================== overlays */
+
+function OverlayShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="overlay" onClick={(e) => { if (e.target === e.currentTarget) useGame.setState({ overlay: null }); }}>
+      <div className="panel" onClick={(e) => e.stopPropagation()}>
+        <button className="icon-btn close" onClick={() => useGame.setState({ overlay: null })}>✕</button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const ROOM_LABEL: Record<string, string> = { living: 'Living Room', kitchen: 'Kitchen', bedroom: 'Bedroom', bathroom: 'Bathroom', self: 'Tap Yourself' };
+
+function TasksOverlay() {
+  const tasks = useGame((s) => s.progress.tasks);
+  const hints = useGame((s) => s.settings.hints);
+  const count = useGame((s) => s.taskCount());
+  const groups = ['living', 'kitchen', 'bedroom', 'bathroom', 'self'];
+  return (
+    <OverlayShell>
+      <h2>Cat Things — {count} / {TASK_TOTAL}</h2>
+      {count >= TASK_TOTAL && <p style={{ color: '#3aa655', fontWeight: 600 }}>All done! The Mysterious Door is unlocked. 🚪</p>}
+      {groups.map((room) => {
+        const list = TASKS.filter((t) => t.room === room);
+        return (
+          <div className="task-group" key={room}>
+            <h3>{ROOM_LABEL[room]} ({list.filter((t) => tasks.includes(t.id)).length}/{list.length})</h3>
+            {list.map((t) => {
+              const done = tasks.includes(t.id);
+              return (
+                <div className={`task-item ${done ? 'done' : ''}`} key={t.id}>
+                  <span className="box">{done ? '✔' : ''}</span>
+                  <span>{done ? t.name : hints ? t.hint : '???'}</span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </OverlayShell>
+  );
+}
+
+function InventoryOverlay() {
+  const items = useGame((s) => s.progress.items);
+  const minisFound = useGame((s) => s.progress.tasks.filter((t) => t.startsWith('mini_')).length);
+  if (items.length === 0) return <OverlayShell><h2>Treasures</h2><p>Nothing yet. Go cause some chaos.</p></OverlayShell>;
+  return (
+    <OverlayShell>
+      <h2>Treasures</h2>
+      <div className="inv-grid">
+        {items.map((id) => {
+          const it = ITEMS[id];
+          if (!it) return null;
+          return (
+            <div className="inv" key={id}>
+              <div className="em">{it.icon}</div>
+              <div className="nm">{it.name}{id === 'minis' ? ` (${minisFound}/6)` : ''}</div>
+              <div className="ds">{it.desc}</div>
+            </div>
+          );
+        })}
+      </div>
+    </OverlayShell>
+  );
+}
+
+const SELF_ACTIONS: { id: string; label: string; icon: string; run: (s: ScriptAPI) => Promise<void> }[] = [
+  { id: 'cat_meow', label: 'Meow at Nothing', icon: '🔊', run: async (s) => { await s.cat('MEOW. At the wall. With total conviction.', 'MEOW!', 'meow'); await s.n('You meowed at absolutely nothing for nine seconds. A classic performance.', 'calm'); s.task('cat_meow'); } },
+  { id: 'cat_groom', label: 'Groom Yourself', icon: '👅', run: async (s) => { s.sfx('purr'); await s.cat('Must maintain the floof. Always the floof.', 'lick lick', 'groom'); await s.n('Fifteen minutes of grooming. You missed the one spot you can never reach. You always do.', 'calm'); s.task('cat_groom'); } },
+  { id: 'cat_hat', label: 'Straighten Your Hat', icon: '🍍', run: async (s) => { await s.cat('The hat must sit at EXACTLY the perfect angle.', 'Mrp.', 'proud'); await s.n('You adjusted a hat that was already perfect. It is now, somehow, more perfect.', 'calm'); s.task('cat_hat'); } },
+  { id: 'cat_zoomies', label: 'Do the Zoomies', icon: '💨', run: async (s) => { s.shake(0.4); await s.cat('3AM ENERGY. DEPLOYED AT 2PM.', 'MRP MRP!', 'zoomies'); await s.n('You sprinted in a circle for no reason and stopped as if nothing happened. Majestic. Unhinged.', 'annoyed'); s.task('cat_zoomies'); } },
+  { id: 'cat_hairball', label: 'Cough a Hairball', icon: '🫠', run: async (s) => { s.sfx('hairball'); await s.act('*HHHRK… HHHRK…*', 'surprised'); await s.n('…Lovely. Right on the clean rug, too. Impeccable aim, as always.', 'annoyed'); s.task('cat_hairball'); } },
+  { id: 'narrator_poke', label: 'Annoy the Narrator', icon: '😼', run: async (s) => { await s.cat('*boops the narrator*', 'boop', 'paw'); await s.n('Do not poke me. I am a disembodied voice. There is nothing to poke.', 'annoyed'); await s.cat('*boops again, smugly*', 'boop boop', 'smug'); await s.n('STOP. …Fine. You win. You always win, you small menace. Task complete.', 'furious'); s.task('narrator_poke'); } },
+];
+
+function CatMenuOverlay() {
+  const items = useGame((s) => s.progress.items);
+  const flags = useGame((s) => s.progress.flags);
+  const tasks = useGame((s) => s.progress.tasks);
+  const [tab, setTab] = useState<'do' | 'acc'>('do');
+  const wearables = ['hat', 'collar', 'bow', 'boots'];
+  const toggle = (id: string) => {
+    audio.click();
+    game().setFlag('off_' + id, !flags['off_' + id] ? true : false);
+    game().save();
+  };
+  return (
+    <OverlayShell>
+      <h2>The Cat</h2>
+      <div className="tabs">
+        <div className={`tab ${tab === 'do' ? 'on' : ''}`} onClick={() => setTab('do')}>Do a Cat Thing</div>
+        <div className={`tab ${tab === 'acc' ? 'on' : ''}`} onClick={() => setTab('acc')}>Accessories</div>
+      </div>
+      {tab === 'do' ? (
+        <div className="cat-action">
+          {SELF_ACTIONS.map((a) => {
+            const done = tasks.includes(a.id);
+            return (
+              <button key={a.id} className={`btn ${done ? 'mint' : ''}`} onClick={() => { useGame.setState({ overlay: null }); run(a.run); }}>
+                <span style={{ fontSize: 22 }}>{a.icon}</span> {a.label} {done && '✔'}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="acc-grid">
+          {wearables.map((id) => {
+            const owned = items.includes(id);
+            const on = owned && !flags['off_' + id];
+            return (
+              <div key={id} className={`acc ${owned ? (on ? 'on' : 'off') : 'off'}`} onClick={() => owned && toggle(id)} style={{ cursor: owned ? 'pointer' : 'default' }}>
+                <div className="em">{ITEMS[id]?.icon}</div>
+                <div className="nm">{ITEMS[id]?.name}</div>
+                <div className="ds">{owned ? (on ? 'Wearing' : 'Tap to wear') : 'Not yet found'}</div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </OverlayShell>
+  );
+}
+
+function PauseOverlay() {
+  const toMenu = () => { game().save(); useGame.setState({ overlay: null }); setScreen('menu'); };
+  return (
+    <OverlayShell>
+      <h2>Paused</h2>
+      <SettingsControls />
+      <div style={{ height: 14 }} />
+      <div className="col" style={{ gap: 10 }}>
+        <button className="btn primary big" onClick={() => useGame.setState({ overlay: null })}>Resume</button>
+        <button className="btn" onClick={toMenu}>Save & Main Menu</button>
+      </div>
+    </OverlayShell>
+  );
+}
+
+function Overlays() {
+  const overlay = useGame((s) => s.overlay);
+  if (!overlay) return null;
+  if (overlay === 'tasks') return <TasksOverlay />;
+  if (overlay === 'inventory') return <InventoryOverlay />;
+  if (overlay === 'catmenu') return <CatMenuOverlay />;
+  if (overlay === 'pause') return <PauseOverlay />;
+  return null;
+}
+
+/* ================================================================== game screen */
+
+function Game() {
+  const objective = useGame((s) => s.objective);
+  const count = useGame((s) => s.taskCount());
+  const beat = useGame((s) => s.progress.beat);
+  const hover = useGame((s) => s.hover);
+  const bubble = useGame((s) => s.catBubble);
+  const iris = useGame((s) => s.iris);
+  const busy = useGame((s) => s.busy);
+  const line = useGame((s) => s.line);
+
+  // resume the story once when the game screen mounts
+  useEffect(() => {
+    const p = game().progress;
+    if (p.beat === 'done' || p.chapter1Complete) { setScreen('complete'); return; }
+    if (p.catPos) { catXform.x = p.catPos[0]; catXform.z = p.catPos[1]; }
+    if (p.beat === 'intro') run(intro);
+    else if (ADVENTURE.includes(p.beat)) run((s) => resumeAdventure(s, p.beat));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // keyboard: advance dialogue / pause
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); advance(); }
+      else if (e.key === 'Escape') {
+        const g = game();
+        if (g.overlay) useGame.setState({ overlay: null });
+        else useGame.setState({ overlay: 'pause' });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const interactive = !busy && !line;
+  return (
+    <div className="fill">
+      <World />
+      <ConfettiLayer />
+      <div className="hud">
+        <div className="hud-top-left">
+          <div className="pill"><span>🍍</span><span>Cat Things</span><span className="count">{count}/{TASK_TOTAL}</span></div>
+          {objective && beat !== 'done' && <div className="pill objective">🎯 {objective}</div>}
+        </div>
+        <div className="hud-top-right">
+          <button className="icon-btn" title="Cat things" onClick={() => useGame.setState({ overlay: 'tasks' })}>📋</button>
+          <button className="icon-btn" title="Treasures" onClick={() => useGame.setState({ overlay: 'inventory' })}>🎁</button>
+          <button className="icon-btn" title="The cat" disabled={!interactive} onClick={() => interactive && useGame.setState({ overlay: 'catmenu' })}>😺</button>
+          <button className="icon-btn" title="Pause" onClick={() => useGame.setState({ overlay: 'pause' })}>⏸</button>
+        </div>
+        {hover && !line && <div className="hover-tag">{hover}</div>}
+        <Toasts />
+        <MinigameHud />
+        {bubble && <div className="cat-bubble">{bubble}</div>}
+        <div className="dialogue-wrap">
+          <Choices />
+          <DialogueBox />
+        </div>
+      </div>
+      <Overlays />
+      <div className={`iris ${iris}`} />
+    </div>
+  );
+}
+
+/* ================================================================== complete / coming soon */
+
+function StatueCanvas() {
+  const x = useMemo<Xform>(() => ({ x: 0, y: 0, z: 0, rot: 0.2 }), []);
+  return (
+    <Canvas camera={{ position: [0.7, 1.0, 3.6], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0.5, 0)} dpr={[1, 1.6]} style={{ height: 200 }}>
+      <hemisphereLight args={['#fff6e0', '#c9a8d8', 1.5]} />
+      <directionalLight position={[2, 6, 4]} intensity={2.2} />
+      <KittyCat xform={x} coat={KCOATS.pineCat} emote="proud" hat collar bow boots scale={2.2} />
     </Canvas>
+  );
+}
+
+function Complete() {
+  const count = useGame((s) => s.taskCount());
+  const items = useGame((s) => s.progress.items.length);
+  return (
+    <div className="screen complete-bg">
+      <ConfettiLayer />
+      <div className="panel museum">
+        <h2>Chapter 1 Complete!</h2>
+        <p style={{ marginTop: -8, fontWeight: 600 }}>“The Pineapple Problem”</p>
+        <StatueCanvas />
+        <div className="plinth" />
+        <p>You are now a museum exhibit: <b>“The One Who Loved It Most.”</b> The plaque says this is only Chapter 1 of&nbsp;???.</p>
+        <div className="stat-row">
+          <div className="stat"><b>{count}</b>cat things</div>
+          <div className="stat"><b>{items}</b>treasures</div>
+          <div className="stat"><b>1</b>mystery prize</div>
+        </div>
+        <div className="col" style={{ gap: 10 }}>
+          <button className="btn primary big" onClick={() => setScreen('comingsoon')}>What happens next? →</button>
+          <button className="btn" onClick={() => setScreen('menu')}>Main Menu</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ComingSoon() {
+  return (
+    <div className="screen coming-bg">
+      <div className="panel">
+        <h2>Chapter 2</h2>
+        <p className="title-font" style={{ fontSize: 30, color: 'var(--pine)' }}>COMING SOON</p>
+        <p>The Pineapple ??? has pulled our hero across the stars. New worlds. New fruit. New, frankly unnecessary, problems. (Possibly more dogs.)</p>
+        <p className="foot-note">Thank you for playing Chapter 1! 🍍</p>
+        <div style={{ height: 10 }} />
+        <button className="btn primary big" onClick={() => setScreen('menu')}>Back to Menu</button>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================== root */
+
+export function App() {
+  const screen = useGame((s) => s.screen);
+  const sceneId = useGame((s) => s.progress.scene);
+  const music = useGame((s) => s.settings.music);
+  const sfx = useGame((s) => s.settings.sfx);
+
+  // audio unlock on first interaction
+  useEffect(() => {
+    const u = () => { audio.unlock(); audio.applyVolumes(); };
+    window.addEventListener('pointerdown', u);
+    window.addEventListener('keydown', u);
+    return () => { window.removeEventListener('pointerdown', u); window.removeEventListener('keydown', u); };
+  }, []);
+
+  useEffect(() => { audio.applyVolumes(); }, [music, sfx]);
+
+  // lightweight debug/test hook (harmless; this is a client-only game)
+  useEffect(() => {
+    (window as unknown as { PCPH?: unknown }).PCPH = {
+      game, run, beginAdventure,
+      completeAllTasks: () => game().setProgress((p) => ({ ...p, tasks: TASKS.map((t) => t.id), beat: 'house' })),
+    };
+  }, []);
+
+  // music per screen / scene
+  useEffect(() => {
+    if (screen === 'game') audio.setMusic(SCENES[sceneId].music);
+    else if (screen === 'complete') audio.setMusic('ending');
+    else audio.setMusic('menu');
+  }, [screen, sceneId]);
+
+  return (
+    <div className="app">
+      {screen === 'menu' && <MainMenu />}
+      {screen === 'chapters' && <Chapters />}
+      {screen === 'settings' && <Settings />}
+      {screen === 'game' && <Game />}
+      {screen === 'complete' && <Complete />}
+      {screen === 'comingsoon' && <ComingSoon />}
+    </div>
   );
 }

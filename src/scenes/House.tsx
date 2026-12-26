@@ -1,0 +1,863 @@
+// The house: Living Room, Kitchen, Bedroom, Bathroom. Every one of the 80 "cat things"
+// (minus the 6 tap-yourself ones) is a Hot spot here. Furniture is low-poly toon kit.
+import { useMemo, type ReactNode } from 'react';
+import { Part } from '../three/prims';
+import { P, pineappleTexture, signTexture } from '../three/toon';
+import { RoomShell, Door, Arch, Window, Rug, Sunbeam, PottedPlant } from './kit';
+import { Hot } from './Hot';
+import { Pineapple, Crown } from '../characters/Pineapple';
+import { Person } from '../characters/People';
+import { useGame, game } from '../store/game';
+import { beginAdventure } from '../story/chapter1';
+import type { ScriptAPI } from '../engine/script';
+import type { CatEmote, NarratorMood, SceneId } from '../engine/types';
+
+/* ------------------------------------------------------------------ Spot helper */
+
+interface SpotProps {
+  label: string;
+  task: string;
+  walk?: [number, number];
+  face?: [number, number];
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  scale?: number | [number, number, number];
+  hintY?: number;
+  /** cat meow translation */
+  cat?: string;
+  meow?: string;
+  emote?: CatEmote;
+  /** narrator line after */
+  nar?: string;
+  mood?: NarratorMood;
+  item?: string;
+  sfx?: string;
+  perch?: [number, number, number]; // y, x, z to hop to
+  children?: ReactNode;
+  use?: (s: ScriptAPI) => Promise<void>;
+}
+
+/** A standard do-a-cat-thing hotspot: walk over, meow, narrator snarks, task done. */
+function Spot({ label, task, walk, face, position, rotation, scale, hintY, cat, meow = 'Meow!', emote = 'paw', nar, mood = 'annoyed', item, sfx, perch, children, use }: SpotProps) {
+  return (
+    <Hot
+      label={label}
+      task={task}
+      walk={walk}
+      face={face}
+      position={position}
+      rotation={rotation}
+      scale={scale}
+      hintY={hintY}
+      use={
+        use ||
+        (async (s) => {
+          if (perch) await s.perch(perch[0], perch[1], perch[2]);
+          if (sfx) s.sfx(sfx as Parameters<ScriptAPI['sfx']>[0]);
+          if (cat) await s.cat(cat, meow, emote);
+          else s.emote(emote);
+          if (nar) await s.n(nar, mood);
+          if (item) s.give(item);
+          s.task(task);
+          if (perch) await s.perch(0);
+        })
+      }
+    >
+      {children}
+    </Hot>
+  );
+}
+
+/** A hidden mini pineapple. Disappears once found. */
+function Mini({ label, task, position, walk }: { label: string; task: string; position: [number, number, number]; walk: [number, number] }) {
+  const done = useGame((s) => s.progress.tasks.includes(task));
+  return (
+    <Hot
+      label={label}
+      task={task}
+      walk={walk}
+      position={position}
+      hintY={0.5}
+      use={async (s) => {
+        await s.cat('A hidden pineapple! It is MINE now.', 'Prrp!', 'sparkle');
+        s.give('minis', true);
+        s.sfx('sparkle');
+        s.task(task);
+      }}
+    >
+      {!done && <Pineapple s={0.3} />}
+    </Hot>
+  );
+}
+
+/** A room exit (archway / door) that walks the cat through to another scene. */
+function GoSpot({ label, to, from, walk, position, rotation, children }: { label: string; to: SceneId; from?: SceneId; walk: [number, number]; position?: [number, number, number]; rotation?: [number, number, number]; children: ReactNode }) {
+  return (
+    <Hot label={label} walk={walk} position={position} rotation={rotation} use={async (s) => { await s.goto(to, from); }}>
+      {children}
+    </Hot>
+  );
+}
+
+/* ------------------------------------------------------------------ furniture bits */
+
+function Sofa() {
+  return (
+    <group>
+      <Part geo="rbox" args={[2.4, 0.5, 1.0, 0.12]} color={P.coral} position={[0, 0.32, 0]} />
+      <Part geo="rbox" args={[2.4, 0.7, 0.3, 0.12]} color="#ff7f69" position={[0, 0.6, -0.42]} />
+      <Part geo="rbox" args={[0.32, 0.7, 1.0, 0.1]} color="#ff7f69" position={[-1.18, 0.55, 0]} />
+      <Part geo="rbox" args={[0.32, 0.7, 1.0, 0.1]} color="#ff7f69" position={[1.18, 0.55, 0]} />
+      {/* pineapple cushion */}
+      <Part geo="rbox" args={[0.55, 0.2, 0.55, 0.12]} color={P.pine} map={pineappleTexture()} position={[-0.6, 0.5, 0.06]} rotation={[0, 0.2, 0]} />
+      <Part geo="rbox" args={[0.55, 0.2, 0.55, 0.12]} color={P.pink} position={[0.65, 0.5, 0.06]} rotation={[0, -0.2, 0]} />
+    </group>
+  );
+}
+
+function TvUnit() {
+  return (
+    <group>
+      <Part geo="rbox" args={[1.7, 0.5, 0.5, 0.06]} color={P.woodDark} position={[0, 0.25, 0]} />
+      <Part geo="box" args={[1.5, 0.9, 0.1]} color="#2a2633" position={[0, 1.1, -0.02]} />
+      <Part geo="box" args={[1.34, 0.74, 0.02]} color="#7cc4ff" position={[0, 1.1, 0.05]} outline={false} emissive="#7cc4ff" emissiveIntensity={0.35} />
+      {/* a tiny pineapple on screen */}
+      <group position={[0, 1.02, 0.07]} scale={0.5}>
+        <Part geo="ico" args={[0.18, 0]} color={P.pine} map={pineappleTexture()} scale={[1, 1.3, 1]} position={[0, 0.1, 0]} outline={false} />
+        <group position={[0, 0.4, 0]} scale={0.7}><Crown s={0.6} /></group>
+      </group>
+    </group>
+  );
+}
+
+function FloorLamp() {
+  return (
+    <group>
+      <Part geo="cyl" args={[0.22, 0.26, 0.06, 12]} color={P.woodDark} position={[0, 0.03, 0]} />
+      <Part geo="cyl" args={[0.035, 0.035, 1.5, 6]} color={P.greyDark} position={[0, 0.78, 0]} />
+      <Part geo="cone" args={[0.32, 0.4, 10]} color={P.cream} position={[0, 1.6, 0]} emissive="#fff0c0" emissiveIntensity={0.3} />
+      {/* dangly string */}
+      <Part geo="cyl" args={[0.006, 0.006, 0.3, 4]} color={P.ink} position={[0.18, 1.3, 0]} outline={false} />
+      <Part geo="sphere" args={[0.03, 6, 5]} color={P.pine} position={[0.18, 1.14, 0]} />
+    </group>
+  );
+}
+
+function SideTable({ children }: { children?: ReactNode }) {
+  return (
+    <group>
+      <Part geo="rbox" args={[0.8, 0.08, 0.6, 0.03]} color={P.wood} position={[0, 0.5, 0]} />
+      {[[-0.32, 0.26], [0.32, 0.26], [-0.32, -0.26], [0.32, -0.26]].map(([x, z], i) => (
+        <Part key={i} geo="cyl" args={[0.04, 0.04, 0.5, 6]} color={P.woodDark} position={[x, 0.25, z]} />
+      ))}
+      {children}
+    </group>
+  );
+}
+
+function Vase() {
+  return (
+    <group>
+      <Part geo="cyl" args={[0.1, 0.07, 0.26, 10]} color={P.mint} position={[0, 0.13, 0]} />
+      <Part geo="torus" args={[0.07, 0.03, 5, 10]} color={P.mintDeep} position={[0, 0.27, 0]} rotation={[Math.PI / 2, 0, 0]} />
+    </group>
+  );
+}
+
+function TissueBox() {
+  return (
+    <group>
+      <Part geo="rbox" args={[0.3, 0.14, 0.18, 0.03]} color={P.sky} position={[0, 0.07, 0]} />
+      <Part geo="box" args={[0.1, 0.06, 0.02]} color="#fffaf2" position={[0, 0.15, 0]} rotation={[0, 0, 0.3]} outline={false} />
+    </group>
+  );
+}
+
+function CardboardBox() {
+  return (
+    <group>
+      <Part geo="box" args={[0.8, 0.6, 0.8]} color="#e4b483" position={[0, 0.3, 0]} />
+      <Part geo="box" args={[0.72, 0.5, 0.72]} color="#b98a52" position={[0, 0.36, 0]} outline={false} />
+      {[[-0.42, 0.9, 0.35], [0.42, 0.9, -0.35]].map(([x, ry, z], i) => (
+        <Part key={i} geo="box" args={[0.78, 0.24, 0.02]} color="#e4b483" position={[x as number, 0.62, z as number]} rotation={[-0.5, ry as number, 0]} outline={false} />
+      ))}
+    </group>
+  );
+}
+
+function WallShelf({ color = P.woodLight }: { color?: string }) {
+  return (
+    <group>
+      <Part geo="box" args={[1.3, 0.08, 0.3]} color={color} position={[0, 0, 0]} />
+      <Part geo="box" args={[0.16, 0.16, 0.16]} color={P.coral} position={[-0.4, 0.12, 0]} />
+      <Part geo="cyl" args={[0.09, 0.11, 0.2, 8]} color={P.mint} position={[0.05, 0.14, 0]} />
+      <Part geo="dodeca" args={[0.11, 0]} color={P.lavender} position={[0.45, 0.13, 0]} />
+    </group>
+  );
+}
+
+function Portrait({ face }: { face?: boolean }) {
+  const tex = useMemo(() => signTexture(face ? ':)' : 'US', { bg: '#cfe8ff', fg: P.ink, border: P.woodDark, w: 256, h: 256 }), [face]);
+  return (
+    <group>
+      <Part geo="box" args={[0.9, 1.1, 0.06]} color={P.woodDark} position={[0, 0, -0.02]} />
+      <mesh position={[0, 0, 0.03]}>
+        <planeGeometry args={[0.74, 0.94]} />
+        <meshBasicMaterial map={tex} />
+      </mesh>
+      {/* tiny painted family: two blobs + a cat with a hat */}
+      <Part geo="sphere" args={[0.12, 8, 6]} color="#f4c7a1" position={[-0.16, 0.12, 0.04]} outline={false} />
+      <Part geo="sphere" args={[0.12, 8, 6]} color="#f4c7a1" position={[0.12, 0.12, 0.04]} outline={false} />
+      <Part geo="ico" args={[0.08, 0]} color={P.cat} position={[-0.02, -0.18, 0.05]} outline={false} />
+      <Part geo="cone" args={[0.05, 0.1, 4]} color={P.pine} position={[-0.02, -0.08, 0.06]} outline={false} />
+    </group>
+  );
+}
+
+function MysteriousDoor() {
+  const count = useGame((s) => s.taskCount());
+  const glow = count >= 80 ? '#ffe14a' : '#ffd86b';
+  return (
+    <Hot
+      label={count >= 80 ? 'The Mysterious Door ✨' : 'The Mysterious Door'}
+      walk={[0.5, -1.9]}
+      hintY={2.5}
+      use={async (s) => {
+        if (game().taskCount() >= 80) {
+          await beginAdventure(s);
+        } else {
+          s.emote('stare');
+          await s.cat('Let me in. LET ME IN.', 'Mrrrow!', 'stare');
+          await s.n(`It is locked. You have done ${game().taskCount()} of 80 cat things. The door seems to be... waiting.`, 'suspicious');
+          await s.n('Do not ask me how a door waits. I do not make the rules in this house.', 'annoyed');
+        }
+      }}
+    >
+      <group>
+        <Part geo="rbox" args={[1.4, 2.5, 0.18, 0.04]} color={P.pineDark} position={[0, 1.25, 0]} />
+        <Part geo="rbox" args={[1.1, 2.2, 0.1, 0.03]} color={P.pine} map={pineappleTexture()} position={[0, 1.25, 0.06]} />
+        <mesh position={[0, 1.25, 0.12]}>
+          <planeGeometry args={[1.0, 2.1]} />
+          <meshBasicMaterial color={glow} transparent opacity={count >= 80 ? 0.55 : 0.2} />
+        </mesh>
+        <Part geo="sphere" args={[0.07, 8, 6]} color={P.pineLeaf} position={[0.45, 1.25, 0.14]} />
+        <group position={[0, 2.75, 0.1]} scale={0.7}><Crown s={0.9} /></group>
+        <mesh position={[0, 0.2, 0.2]}>
+          <planeGeometry args={[1.2, 0.3]} />
+          <meshBasicMaterial map={signTexture(count >= 80 ? 'OPEN?' : '???', { bg: P.cream, fg: P.pineDark, border: P.pineDark })} transparent />
+        </mesh>
+      </group>
+    </Hot>
+  );
+}
+
+/* ================================================================== LIVING ROOM */
+
+export function LivingRoom() {
+  const townUnlocked = useGame((s) => !!s.progress.flags.townUnlocked);
+  return (
+    <RoomShell wall="#ffe0b2" stripe="#ffcf8f" floorA="#e8b472" floorB="#d79a56">
+      {/* back wall fittings */}
+      <group position={[-3.4, 1.55, -3.1]}>
+        <Window w={1.7} h={1.4} birds />
+      </group>
+      <Spot label="Birds!" task="window_watch" walk={[-3.2, -1.6]} position={[-3.4, 1.55, -3.0]} hintY={0.3} emote="excited"
+        cat="Birds! Breakfast television!" meow="Ekekek!" nar="Those are birds. You are a cat. We have been over this." mood="calm" />
+
+      <group position={[-1.5, 2.05, -3.12]}>
+        <Portrait />
+      </group>
+      <Spot label="Family Portrait" task="picture_look" walk={[-1.5, -1.7]} position={[-1.5, 2.05, -3.0]} hintY={0.5}
+        cat="Where is MY hat in this painting?" meow="Mrp?" nar="That is your family. You are the small furious one at the bottom." mood="calm" />
+
+      <group position={[2.5, 2.35, -3.1]}>
+        <Part geo="cyl" args={[0.3, 0.3, 0.08, 14]} color={P.cream} rotation={[Math.PI / 2, 0, 0]} />
+        <Part geo="cyl" args={[0.24, 0.24, 0.02, 14]} color="#fff" position={[0, 0, 0.05]} outline={false} />
+        <Part geo="box" args={[0.02, 0.18, 0.02]} color={P.ink} position={[0, 0.06, 0.07]} outline={false} />
+        <Part geo="box" args={[0.02, 0.12, 0.02]} color={P.ink} position={[0.05, -0.02, 0.07]} rotation={[0, 0, 1.2]} outline={false} />
+      </group>
+      <Spot label="Clock" task="clock_check" walk={[2.5, -1.7]} position={[2.5, 2.35, -3.0]} hintY={0.4} emote="stare"
+        cat="It is officially Snack O'Clock." meow="Mow." nar="It is 3pm. It is always, somehow, snack o'clock to you." mood="annoyed" />
+
+      <group position={[2.9, 1.7, -3.05]}>
+        <WallShelf />
+      </group>
+      <Spot label="Shelf" task="shelf_knock" walk={[2.9, -1.7]} position={[2.9, 1.7, -2.95]} hintY={0.5}
+        use={async (s) => {
+          await s.cat('Gravity check. Just doing science.', 'Mrrp.', 'paw');
+          for (let i = 0; i < 3; i++) { s.sfx('crash'); s.shake(0.6); await s.wait(350); }
+          await s.n('THREE things. You knocked THREE things off the shelf. On PURPOSE.', 'angry');
+          s.task('shelf_knock');
+        }}
+      />
+
+      {/* mysterious door (center) + bedroom door (right) */}
+      <group position={[0.5, 0, -3.15]}>
+        <MysteriousDoor />
+      </group>
+      <Spot label="Sniff the Door" task="door_sniff" walk={[-0.4, -1.9]} position={[-0.4, 0.5, -2.9]} hintY={0.6} emote="stare"
+        cat="It smells like... holiday. And destiny." meow="Snff snff." nar="You have sniffed a door. Riveting stuff." mood="calm" />
+      <Spot label="Listen at the Door" task="door_listen" walk={[1.4, -1.9]} position={[1.4, 0.5, -2.9]} hintY={0.6} emote="stare"
+        cat="Singing! Tiny tropical singing!" meow="...!" nar="There is NOTHING behind that door. It is a wall. Probably." mood="suspicious" />
+
+      <group position={[3.7, 0, -3.15]}>
+        <GoSpot label="Bedroom →" to="bedroom" from="living" walk={[3.6, -2.0]}>
+          <Door color={P.lavender} sign="BED" />
+        </GoSpot>
+      </group>
+
+      {/* left wall: front door (to town, once unlocked) */}
+      <group position={[-5.2, 0, 0.6]}>
+        <Hot
+          label={townUnlocked ? 'Front Door → Town' : 'Front Door'}
+          walk={[-4.0, 0.6]}
+          rotation={[0, Math.PI / 2, 0]}
+          use={async (s) => {
+            if (game().progress.flags.townUnlocked) {
+              await s.goto('town', 'living');
+            } else {
+              s.emote('paw');
+              await s.cat('Outside! I must go outside!', 'Mrrow!', 'excited');
+              await s.n('It is locked. The great outdoors remains, mercifully, outdoors.', 'calm');
+              s.task('frontdoor_try');
+            }
+          }}
+        >
+          <Door color={P.sky} label="HOME" />
+        </Hot>
+      </group>
+
+      {/* right wall: kitchen arch */}
+      <group position={[5.2, 0, -1.1]}>
+        <GoSpot label="Kitchen →" to="kitchen" from="living" walk={[4.3, -1.2]} rotation={[0, -Math.PI / 2, 0]}>
+          <Arch label="KITCHEN" side="right" />
+        </GoSpot>
+      </group>
+
+      {/* floor: rug + sunbeam */}
+      <group position={[0.2, 0, 0.3]}>
+        <Rug r={1.5} />
+      </group>
+      <Spot label="Rug" task="rug_roll" walk={[0.2, 0.3]} position={[0.2, 0.1, 0.3]} hintY={0.3} emote="zoomies"
+        cat="Rolling. This is my rug now. By rolling law." meow="Brrp!" nar="You are rolling on the rug again. The rug has given up." mood="calm" />
+      <Mini label="Under the rug?" task="mini_rug" position={[-0.6, 0.05, 0.9]} walk={[-0.6, 1.0]} />
+
+      <group position={[-3.0, 0, 0.2]}>
+        <Sunbeam w={1.8} d={1.3} />
+      </group>
+      <Spot label="Sunbeam" task="sunbeam_nap" walk={[-3.0, 0.2]} position={[-3.0, 0.05, 0.2]} hintY={0.3} emote="sleep"
+        cat="Solar charging. Do not disturb." meow="...zzz" nar="A perfectly good cat, defeated by a warm square of light." mood="calm" />
+
+      {/* sofa + cushion + behind */}
+      <group position={[1.9, 0, 1.5]} rotation={[0, -0.15, 0]}>
+        <Sofa />
+      </group>
+      <Spot label="Scratch the Sofa" task="sofa_scratch" walk={[1.9, 0.7]} position={[0.9, 0.5, 1.5]} hintY={0.6}
+        cat="The sofa must be reminded who is in charge." meow="Shrrk!" nar="No. NO. Not the— and there it goes. The sofa." mood="furious" sfx="crash" />
+      <Spot label="Pineapple Cushion" task="cushion_knead" walk={[1.4, 0.9]} position={[1.3, 0.55, 1.6]} hintY={0.5} emote="happy"
+        cat="Making biscuits. Important biscuits." meow="Prrr." nar="Knead, knead, knead. There will be no actual biscuits. There never are." mood="calm" />
+      <Mini label="Behind the sofa?" task="mini_sofa" position={[2.6, 0.2, 1.95]} walk={[2.4, 1.1]} />
+
+      {/* tv + remote */}
+      <group position={[-3.6, 0, 1.9]} rotation={[0, 0.5, 0]}>
+        <TvUnit />
+      </group>
+      <Spot label="Pineapple Channel" task="tv_watch" walk={[-2.6, 1.3]} position={[-3.3, 1.0, 1.7]} hintY={0.5} emote="stare"
+        cat="A whole channel. Just pineapples. Perfection." meow="Mrrr." nar="It is a 24-hour channel of a pineapple on a beach. You are enthralled." mood="suspicious" />
+      <Spot label="TV Remote" task="remote_sit" walk={[-1.8, 1.4]} position={[-1.6, 0.06, 1.5]} hintY={0.3} emote="sit"
+        cat="I shall sit here. Click. Click. Click." meow="Mp." nar="You have changed the channel 40 times by sitting. It is still the pineapple." mood="annoyed">
+        <Part geo="rbox" args={[0.1, 0.03, 0.26, 0.01]} color="#2a2633" position={[0, 0.02, 0]} />
+      </Spot>
+
+      {/* side table with vase + tissues */}
+      <group position={[-0.9, 0, 1.3]}>
+        <SideTable>
+          <group position={[0.22, 0.54, 0]}><Vase /></group>
+          <group position={[-0.18, 0.54, 0.05]}><TissueBox /></group>
+        </SideTable>
+      </group>
+      <Spot label="Vase" task="vase_push" walk={[-0.9, 0.7]} position={[-0.68, 0.7, 1.3]} hintY={0.5}
+        cat="It is too close to the middle. Let me fix that." meow="...paw." nar="Do not. Do not push the— *CRASH* —the vase. Every single time." mood="furious" sfx="crash" />
+      <Spot label="Tissue Box" task="tissue_pull" walk={[-1.2, 0.7]} position={[-1.08, 0.72, 1.35]} hintY={0.5}
+        use={async (s) => {
+          await s.cat('Every. Single. One.', 'Fwp fwp fwp!', 'excited');
+          const ok = await s.minigame('tissues', 6, 10);
+          if (ok) { await s.n('There are tissues EVERYWHERE. A blizzard. In the living room.', 'angry'); s.give('tissue'); s.task('tissue_pull'); }
+          else { await s.n('You got bored halfway. The box lives to fight another day.', 'calm'); }
+        }}
+      />
+
+      {/* plant */}
+      <group position={[4.1, 0, 1.7]}>
+        <PottedPlant s={1.2} />
+      </group>
+      <Spot label="Plant" task="plant_sniff" walk={[3.6, 1.2]} position={[4.1, 0.9, 1.7]} hintY={0.5} emote="stare"
+        cat="This plant has a PINEAPPLE energy. I respect it." meow="Snf." nar="It is a fern. A normal fern. Stop whispering to the fern." mood="suspicious" />
+      <Mini label="In the plant pot?" task="mini_plant" position={[4.1, 0.55, 1.95]} walk={[3.7, 1.3]} />
+
+      {/* floor lamp */}
+      <group position={[3.9, 0, -0.4]}>
+        <FloorLamp />
+      </group>
+      <Spot label="Lamp String" task="lamp_bat" walk={[3.5, 0.0]} position={[4.08, 1.14, -0.4]} hintY={0.4}
+        cat="Dangly. DANGLY. I have no choice." meow="Bap bap!" nar="Bat, bat, bat. The lamp is swinging. You have made an enemy of the lamp." mood="calm" />
+
+      {/* cardboard box */}
+      <group position={[2.6, 0, 2.1]}>
+        <CardboardBox />
+      </group>
+      <Spot label="Cardboard Box" task="box_sit" walk={[2.6, 1.4]} position={[2.6, 0.6, 2.1]} hintY={0.7} emote="sit"
+        cat="It fits. I sit. This is the law." meow="Mrp." nar="Thirty dollars of cat toys. You chose the free box. Of course you did." mood="calm" />
+
+      {/* pineapple toy (play + chase minigame) */}
+      <group position={[-2.4, 0.2, 0.7]}>
+        <Pineapple s={0.5} bob face />
+      </group>
+      <Spot label="Pineapple Toy" task="toy_play" walk={[-2.0, 0.7]} position={[-2.4, 0.3, 0.7]} hintY={0.5} emote="happy"
+        cat="My best friend. My squeaky soulmate." meow="Squeak!" nar="You have bitten that toy 400 times. It has stopped squeaking back." mood="calm" item="toy" />
+      <Spot label="Chase the Toy!" task="toy_chase" walk={[-2.4, 0.9]} position={[-2.0, 0.3, 0.7]} hintY={0.8}
+        use={async (s) => {
+          await s.cat('It has WHEELS. The hunt is ON.', 'Mrrow!', 'zoomies');
+          const ok = await s.minigame('toyChase', 3, 12);
+          if (ok) { await s.n('Three glorious captures. The toy never stood a chance.', 'calm'); s.task('toy_chase'); }
+          else { await s.n('It got away. A toy. On wheels. Outran you.', 'defeated'); }
+        }}
+      />
+    </RoomShell>
+  );
+}
+
+/* ================================================================== KITCHEN */
+
+function Fridge() {
+  return (
+    <group>
+      <Part geo="rbox" args={[1.1, 2.2, 0.9, 0.08]} color="#eef3f7" position={[0, 1.1, 0]} />
+      <Part geo="box" args={[1.0, 0.02, 0.02]} color={P.greyDark} position={[0.4, 1.5, 0.46]} rotation={[0, 0, Math.PI / 2]} outline={false} />
+      <Part geo="box" args={[0.06, 0.5, 0.05]} color={P.greyDark} position={[0.38, 1.7, 0.47]} outline={false} />
+      <Part geo="box" args={[0.06, 0.4, 0.05]} color={P.greyDark} position={[0.38, 0.9, 0.47]} outline={false} />
+    </group>
+  );
+}
+
+function Counter({ w = 3.2 }: { w?: number }) {
+  return (
+    <group>
+      <Part geo="rbox" args={[w, 0.9, 0.8, 0.04]} color="#f3e2c4" position={[0, 0.45, 0]} />
+      <Part geo="box" args={[w, 0.1, 0.84]} color={P.woodLight} position={[0, 0.9, 0]} />
+      {/* cupboard doors */}
+      {Array.from({ length: Math.round(w / 0.8) }).map((_, i) => {
+        const x = -w / 2 + 0.4 + i * 0.8;
+        return <Part key={i} geo="box" args={[0.72, 0.6, 0.02]} color="#e7cfa0" position={[x, 0.45, 0.42]} />;
+      })}
+    </group>
+  );
+}
+
+export function Kitchen() {
+  return (
+    <RoomShell wall="#d7f0e6" stripe="#bfe6d6" floor="tile" floorA="#eaf6f2" floorB="#cdeee4">
+      {/* exit back to living (left wall) */}
+      <group position={[-5.2, 0, 0.4]}>
+        <GoSpot label="← Living Room" to="living" from="kitchen" walk={[-4.2, 0.4]} rotation={[0, Math.PI / 2, 0]}>
+          <Arch label="LIVING" side="left" />
+        </GoSpot>
+      </group>
+
+      {/* owner cooking */}
+      <group position={[2.4, 0, -2.0]} rotation={[0, -0.3, 0]}>
+        <Person shirt={P.mint} pants="#6c7bd9" apron mood="idle" />
+      </group>
+      <Spot label="Good Morning!" task="owner_morning" walk={[2.0, -1.2]} face={[2.4, -2.0]} position={[2.4, 1.0, -1.4]} hintY={0.6} emote="happy"
+        cat="Good morning, Human! Snacks?" meow="Mrrp!" nar="Your human says good morning. You hear 'potential snack dispenser'." mood="calm" />
+      <Spot label="Beg for a Snack" task="owner_snack" walk={[2.2, -1.1]} face={[2.4, -2.0]} position={[2.6, 0.8, -1.3]} hintY={0.5} emote="stare"
+        cat="*enormous eyes* *bigger eyes*" meow="Mrow?" nar="The eyes. The giant, pleading eyes. The human is... reaching for the treats. Incredible." mood="calm" />
+      <Spot label="Rub Their Legs" task="owner_rub" walk={[2.1, -1.0]} face={[2.4, -2.0]} position={[2.4, 0.4, -1.1]} hintY={0.4} emote="happy"
+        cat="You are mine now. Marked." meow="Prrr." nar="You are rubbing against their legs purely out of love. And to leave fur. Mostly the fur." mood="calm" />
+
+      {/* fridge (far right) */}
+      <group position={[4.3, 0, -2.5]}>
+        <Fridge />
+      </group>
+      <Spot label="Open the Fridge" task="fridge_open" walk={[3.8, -1.4]} position={[4.3, 1.2, -2.0]} hintY={1.0} emote="surprised" sfx="door"
+        cat="So cold. So full. So... locked away from me." meow="Mrow!" nar="You opened the fridge by headbutting it. The ham is safe. For now." mood="suspicious" />
+      <Mini label="On top of the fridge?" task="mini_fridge" position={[4.3, 2.35, -2.5]} walk={[3.8, -1.4]} />
+
+      {/* left counter run (back wall) with sink, oven, cupboards */}
+      <group position={[-2.2, 0, -2.6]}>
+        <Counter w={3.4} />
+        {/* sink */}
+        <group position={[-1.0, 0.92, 0]}>
+          <Part geo="rbox" args={[0.7, 0.14, 0.5, 0.04]} color="#cfd8e0" position={[0, 0, 0]} />
+          <Part geo="box" args={[0.5, 0.08, 0.34]} color="#aeb8c2" position={[0, 0.02, 0]} outline={false} />
+          <Part geo="cyl" args={[0.025, 0.025, 0.24, 6]} color="#b8c0c8" position={[0, 0.14, -0.18]} />
+          <Part geo="box" args={[0.025, 0.02, 0.14]} color="#b8c0c8" position={[0, 0.25, -0.11]} outline={false} />
+        </group>
+        {/* oven */}
+        <group position={[1.2, 0.45, 0]}>
+          <Part geo="rbox" args={[0.8, 0.86, 0.04, 0.03]} color="#c9cdd4" position={[0, 0, 0.42]} />
+          <Part geo="box" args={[0.6, 0.4, 0.02]} color="#3a3642" position={[0, 0.05, 0.45]} outline={false} />
+          <Part geo="box" args={[0.6, 0.06, 0.04]} color={P.greyDark} position={[0, 0.3, 0.46]} outline={false} />
+        </group>
+      </group>
+      <Spot label="Kitchen Tap" task="sink_tap" walk={[-3.2, -1.3]} position={[-3.2, 1.2, -2.2]} hintY={0.5} emote="surprised" sfx="swoosh"
+        cat="WATER. From the SKY TUBE. Magic." meow="Mrrp?!" nar="You turned on the tap. You are now afraid of the tap. Classic." mood="calm" />
+      <Spot label="Peek in the Oven" task="oven_peek" walk={[-1.0, -1.3]} position={[-1.0, 0.5, -2.1]} hintY={0.5} emote="stare"
+        cat="Something is baking. Is it... for me?" meow="Snf snf." nar="It is a pineapple upside-down cake. Obviously. It is always pineapple in this house." mood="suspicious" />
+      <Spot label="Cupboard" task="cupboard" walk={[-2.0, -1.3]} position={[-2.0, 0.45, -2.2]} hintY={0.4} emote="paw" sfx="door"
+        cat="Little doors! For little paws!" meow="Mrp!" nar="You opened a cupboard to find... pots. You are deeply disappointed by the pots." mood="calm" />
+
+      {/* kitchen table with fruit bowl, cookie jar, juice carton */}
+      <group position={[-0.4, 0, 0.6]}>
+        <Part geo="rbox" args={[2.0, 0.1, 1.1, 0.04]} color={P.wood} position={[0, 0.78, 0]} />
+        {[[-0.85, 0.45], [0.85, 0.45], [-0.85, -0.45], [0.85, -0.45]].map(([x, z], i) => (
+          <Part key={i} geo="cyl" args={[0.06, 0.06, 0.78, 6]} color={P.woodDark} position={[x, 0.39, z]} />
+        ))}
+        {/* fruit bowl */}
+        <group position={[-0.5, 0.86, 0]}>
+          <Part geo="sphere" args={[0.26, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} color={P.mint} scale={[1, 0.6, 1]} rotation={[Math.PI, 0, 0]} position={[0, 0.1, 0]} />
+          <Part geo="sphere" args={[0.09, 7, 5]} color={P.red} position={[-0.08, 0.12, 0.04]} />
+          <Part geo="sphere" args={[0.09, 7, 5]} color={P.green} position={[0.09, 0.12, -0.02]} />
+          <group position={[0.02, 0.16, 0]} scale={0.5}><Pineapple s={0.5} /></group>
+        </group>
+        {/* cookie jar */}
+        <group position={[0.7, 0.86, 0.1]}>
+          <Part geo="cyl" args={[0.16, 0.18, 0.3, 12]} color={P.cream} position={[0, 0.15, 0]} />
+          <Part geo="sphere" args={[0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} color={P.coral} position={[0, 0.3, 0]} />
+        </group>
+        {/* juice carton */}
+        <group position={[0.2, 0.86, -0.3]}>
+          <Part geo="box" args={[0.18, 0.34, 0.18]} color="#ffd24a" position={[0, 0.17, 0]} map={pineappleTexture()} />
+          <Part geo="box" args={[0.18, 0.1, 0.18]} color={P.pineDark} position={[0, 0.38, 0]} rotation={[0, 0, 0]} outline={false} />
+        </group>
+      </group>
+      <Spot label="Fruit Bowl" task="fruitbowl" walk={[-0.9, 1.2]} position={[-0.9, 0.95, 0.6]} hintY={0.5} emote="sparkle"
+        cat="A PINEAPPLE. In the BOWL. I knew it. I KNEW IT." meow="MRRROW!" nar="Yes. There is a pineapple in the fruit bowl. Try to contain yourself. Please." mood="suspicious" />
+      <Spot label="Cookie Jar" task="cookiejar" walk={[0.5, 1.2]} position={[0.7, 1.0, 0.7]} hintY={0.5}
+        cat="Edge of the table. Edge of glory." meow="...nudge." nar="You nudged the cookie jar off the table. It did not survive. The cookies did not either." mood="angry" sfx="crash" />
+      <Spot label="Juice Carton" task="juice_carton" walk={[-0.1, 1.2]} position={[0.2, 1.0, 0.3]} hintY={0.4} emote="stare"
+        cat="'100% Pineapple.' A carton of pure truth." meow="Mrr." nar="You are reading a juice carton. You cannot read. And yet, somehow, pineapple." mood="calm" />
+      <Spot label="Hide Under the Table" task="table_hide" walk={[-0.4, 1.0]} position={[-0.4, 0.3, 0.6]} hintY={0.2} emote="smug"
+        cat="The secret base. No one will ever find me." meow="...shh." nar="Everyone can see you. Your tail is sticking out. It is always the tail." mood="calm" />
+
+      {/* bowls on floor */}
+      <group position={[3.4, 0, 1.4]}>
+        <Part geo="cyl" args={[0.2, 0.22, 0.1, 12]} color={P.blue} position={[-0.3, 0.05, 0]} />
+        <Part geo="cyl" args={[0.16, 0.18, 0.04, 12]} color="#5aa6ff" position={[-0.3, 0.09, 0]} outline={false} />
+        <Part geo="cyl" args={[0.2, 0.22, 0.1, 12]} color={P.pine} position={[0.3, 0.05, 0]} />
+      </group>
+      <Spot label="Water Bowl" task="bowl_drink" walk={[3.1, 1.2]} position={[3.1, 0.12, 1.4]} hintY={0.3} emote="sit"
+        cat="*lap lap lap* Prefer the tap, honestly." meow="lap lap" nar="There is a full water bowl right there. You will, of course, demand the bathroom tap later." mood="calm" />
+      <Spot label="Food Bowl" task="bowl_food" walk={[3.7, 1.2]} position={[3.7, 0.12, 1.4]} hintY={0.3} emote="stare"
+        cat="Empty. EMPTY. This is a crisis." meow="MROW!" nar="There is food in it. I can see the food in it. You are staring at food and screaming." mood="annoyed" />
+
+      {/* fridge magnets (on fridge, reachable) */}
+      <Spot label="Fridge Magnets" task="magnets" walk={[3.8, -1.4]} position={[3.9, 0.9, -2.05]} hintY={0.3} emote="paw"
+        cat="I shall rearrange these to spell 'SNACK'." meow="Mp mp." nar="You rearranged the magnets from 'HELLO' to 'HLEOL'. A true artist." mood="calm" />
+
+      {/* calendar on wall */}
+      <group position={[0.8, 1.9, -3.1]}>
+        <Part geo="box" args={[0.6, 0.7, 0.04]} color="#fff" />
+        <Part geo="box" args={[0.6, 0.18, 0.05]} color={P.coral} position={[0, 0.26, 0.01]} outline={false} />
+        <group position={[0, 0.26, 0.05]} scale={0.4}><Pineapple s={0.5} /></group>
+      </group>
+      <Spot label="Calendar" task="calendar" walk={[0.8, -1.3]} position={[0.8, 1.9, -3.0]} hintY={0.4} emote="stare"
+        cat="Today is circled. 'FESTIVAL'. Interesting." meow="Mrr?" nar="There is a big red circle on today. It says 'Pineapple Festival'. Foreshadowing, perhaps." mood="curious" />
+
+      {/* trash + ice cube */}
+      <group position={[-4.0, 0, 1.6]}>
+        <Part geo="cyl" args={[0.3, 0.26, 0.6, 12]} color={P.greyDark} position={[0, 0.3, 0]} />
+        <Part geo="cyl" args={[0.31, 0.31, 0.06, 12]} color={P.grey} position={[0, 0.6, 0]} />
+        <Part geo="box" args={[0.2, 0.1, 0.02]} color="#d7b48a" position={[0.1, 0.66, 0]} rotation={[0.3, 0, 0.2]} outline={false} />
+      </group>
+      <Spot label="Trash" task="trash_dig" walk={[-3.6, 1.4]} position={[-4.0, 0.4, 1.6]} hintY={0.6} emote="excited"
+        cat="Treasure! Glorious garbage treasure!" meow="Mrrp!" nar="You knocked over the bin. For treasure. The treasure is a yogurt lid. Congratulations." mood="angry" sfx="thud" />
+      <group position={[1.6, 0.04, 1.8]}>
+        <Part geo="box" args={[0.14, 0.14, 0.14]} color="#cfeeff" opacity={0.8} />
+      </group>
+      <Spot label="Ice Cube" task="icecube" walk={[1.4, 1.5]} position={[1.6, 0.1, 1.8]} hintY={0.3} emote="zoomies"
+        cat="It SLIDES. The hunt is eternal." meow="Bap!" nar="You have batted an ice cube under the fridge. It is gone. You will mourn it for nine seconds." mood="calm" item="icecube" />
+
+      {/* counter jump */}
+      <Spot label="Jump on the Counter" task="counter_jump" walk={[-1.0, -1.4]} position={[-1.0, 0.95, -2.3]} hintY={0.7}
+        perch={[0.9, -1.0, -2.3]} emote="jump"
+        cat="Forbidden heights. Glorious." meow="Hup!" nar="You are on the counter. You KNOW you are not allowed on the counter. You are looking right at me." mood="furious" />
+    </RoomShell>
+  );
+}
+
+/* ================================================================== BEDROOM */
+
+function Bed() {
+  return (
+    <group>
+      <Part geo="rbox" args={[2.4, 0.4, 3.0, 0.08]} color={P.lavender} position={[0, 0.3, 0]} />
+      <Part geo="rbox" args={[2.4, 0.9, 0.3, 0.08]} color={P.woodLight} position={[0, 0.6, -1.5]} />
+      {/* duvet */}
+      <Part geo="rbox" args={[2.3, 0.3, 2.3, 0.12]} color={P.mint} position={[0, 0.55, 0.25]} />
+      {/* pillow */}
+      <Part geo="rbox" args={[1.0, 0.22, 0.6, 0.1]} color="#fff" position={[0, 0.66, -1.1]} />
+    </group>
+  );
+}
+
+export function Bedroom() {
+  return (
+    <RoomShell wall="#e6dcff" stripe="#d6c6ff" floorA="#c9a06a" floorB="#b2884f">
+      {/* exits: living (left), bathroom (right) */}
+      <group position={[-5.2, 0, 0.6]}>
+        <GoSpot label="← Living Room" to="living" from="bedroom" walk={[-4.2, 0.6]} rotation={[0, Math.PI / 2, 0]}>
+          <Arch label="LIVING" side="left" />
+        </GoSpot>
+      </group>
+      <group position={[5.2, 0, 0.6]}>
+        <GoSpot label="Bathroom →" to="bathroom" from="bedroom" walk={[4.2, 0.6]} rotation={[0, -Math.PI / 2, 0]}>
+          <Door color={P.sky} sign="BATH" side="right" />
+        </GoSpot>
+      </group>
+
+      {/* bed */}
+      <group position={[1.8, 0, 0.3]}>
+        <Bed />
+      </group>
+      <Spot label="Jump on the Bed!" task="bed_jump" walk={[0.5, 0.5]} position={[1.8, 0.6, 0.6]} hintY={0.8} emote="jump"
+        cat="BOING. BOING. BOING." meow="Hup hup!" nar="The bed is not a trampoline. You have decided the bed is a trampoline." mood="calm" />
+      <Spot label="Steal the Pillow" task="pillow_steal" walk={[0.6, 0.0]} position={[1.8, 0.7, -0.8]} hintY={0.5} emote="smug"
+        cat="This is my pillow now. It always was." meow="Mrp." nar="You have dragged the pillow to the floor. It is now, legally, your pillow." mood="calm" />
+      <Spot label="Look Under the Bed" task="under_bed" walk={[0.4, 1.3]} position={[1.8, 0.1, 1.6]} hintY={0.3} emote="surprised"
+        cat="A sock. A toy. A single cheerio. My hoard." meow="Mrr?" nar="Under the bed: three hair ties, a dust bunny the size of a hamster, and regret." mood="calm" item="feather" />
+      <Spot label="Catch the Laser!" task="laser" walk={[-0.5, 1.4]} position={[-0.5, 0.3, 1.4]} hintY={0.5}
+        use={async (s) => {
+          await s.cat('The red dot! My nemesis! My everything!', 'Mrrow!', 'zoomies');
+          const ok = await s.minigame('laser', 5, 12);
+          if (ok) { await s.n('You caught the red dot. You have never caught the red dot. History is made.', 'shocked'); s.task('laser'); }
+          else { await s.n('The red dot wins. The red dot ALWAYS wins. Who even holds the laser?', 'defeated'); }
+        }}
+      />
+
+      {/* wardrobe */}
+      <group position={[-3.8, 0, -2.4]}>
+        <Part geo="rbox" args={[1.6, 2.4, 0.8, 0.06]} color={P.woodDark} position={[0, 1.2, 0]} />
+        <Part geo="box" args={[0.7, 2.0, 0.02]} color={P.wood} position={[-0.38, 1.2, 0.42]} />
+        <Part geo="box" args={[0.7, 2.0, 0.02]} color={P.wood} position={[0.38, 1.2, 0.42]} />
+        <Part geo="sphere" args={[0.05, 8, 6]} color={P.pine} position={[-0.05, 1.2, 0.45]} />
+        <Part geo="sphere" args={[0.05, 8, 6]} color={P.pine} position={[0.05, 1.2, 0.45]} />
+      </group>
+      <Spot label="Open the Wardrobe" task="wardrobe" walk={[-3.4, -1.3]} position={[-3.8, 1.2, -1.9]} hintY={1.0} emote="surprised" sfx="door"
+        cat="So many clothes. None of them hats." meow="Mrp." nar="You opened the wardrobe and climbed inside. You now live in the wardrobe. Goodbye." mood="calm" />
+
+      {/* dresser + mirror */}
+      <group position={[3.4, 0, -2.5]}>
+        <Part geo="rbox" args={[1.4, 1.1, 0.6, 0.05]} color={P.wood} position={[0, 0.55, 0]} />
+        {[0.3, 0.7].map((y, i) => (
+          <Part key={i} geo="box" args={[1.2, 0.3, 0.02]} color={P.woodLight} position={[0, y, 0.31]} />
+        ))}
+        {/* mirror */}
+        <Part geo="rbox" args={[0.9, 1.0, 0.06, 0.04]} color={P.woodLight} position={[0, 1.7, 0]} />
+        <mesh position={[0, 1.7, 0.05]}><planeGeometry args={[0.72, 0.84]} /><meshBasicMaterial color="#d8e8f0" /></mesh>
+        {/* a dresser drawer cracked open with a sock */}
+        <Part geo="box" args={[1.2, 0.26, 0.3]} color={P.woodLight} position={[0, 0.3, 0.28]} rotation={[0.1, 0, 0]} />
+        <Part geo="box" args={[0.2, 0.1, 0.1]} color={P.pink} position={[0.2, 0.4, 0.42]} outline={false} />
+      </group>
+      <Spot label="Admire Yourself" task="mirror_admire" walk={[3.0, -1.3]} position={[3.4, 1.7, -2.0]} hintY={0.5} emote="proud"
+        cat="Who is THAT magnificent cat? Oh. It's me." meow="Mrr." nar="You are flexing at your own reflection. The reflection is flexing back. Humble." mood="calm" />
+      <Spot label="Steal a Sock" task="sockdrawer" walk={[3.6, -1.3]} position={[3.6, 0.42, -2.1]} hintY={0.4} emote="smug"
+        cat="One sock. The left one. Chaos." meow="Mp!" nar="You have stolen a single sock. Somewhere, a human will spend ten minutes searching. Masterful." mood="calm" item="sock" />
+
+      {/* nightstand with lamp, alarm, nightlight */}
+      <group position={[-0.4, 0, -2.6]}>
+        <Part geo="rbox" args={[0.7, 0.7, 0.6, 0.04]} color={P.woodDark} position={[0, 0.35, 0]} />
+        {/* alarm clock */}
+        <Part geo="rbox" args={[0.26, 0.2, 0.12, 0.03]} color={P.red} position={[-0.12, 0.78, 0]} />
+        <Part geo="sphere" args={[0.05, 8, 6]} color="#fff" position={[-0.18, 0.92, 0]} outline={false} />
+        <Part geo="sphere" args={[0.05, 8, 6]} color="#fff" position={[-0.06, 0.92, 0]} outline={false} />
+        {/* nightlight */}
+        <Part geo="sphere" args={[0.1, 10, 7]} color={P.pine} position={[0.18, 0.78, 0]} emissive="#ffd24a" emissiveIntensity={0.5} />
+      </group>
+      <Spot label="Bat the Alarm Clock" task="alarm" walk={[-0.4, -1.3]} position={[-0.52, 0.78, -2.1]} hintY={0.4} emote="paw"
+        cat="It ticks. It must be silenced." meow="Bap." nar="You batted the alarm clock onto the floor at 4am. It is now 4:01am. The human is awake. Good work." mood="angry" sfx="thud" />
+      <Spot label="Night Light" task="nightlight" walk={[-0.2, -1.3]} position={[-0.22, 0.78, -2.1]} hintY={0.4} emote="happy"
+        cat="A tiny glowing pineapple. For ME." meow="Prr." nar="It is a pineapple-shaped night light. Of course it is. This whole house has a theme." mood="suspicious" />
+
+      {/* toy box */}
+      <group position={[-2.0, 0, 1.6]}>
+        <Part geo="rbox" args={[1.0, 0.6, 0.7, 0.05]} color={P.coral} position={[0, 0.3, 0]} />
+        <Part geo="sphere" args={[0.12, 8, 6]} color={P.pine} position={[-0.2, 0.62, 0.1]} />
+        <Part geo="box" args={[0.14, 0.14, 0.14]} color={P.sky} position={[0.15, 0.64, -0.05]} rotation={[0.3, 0.4, 0]} />
+        <Part geo="cone" args={[0.1, 0.2, 5]} color={P.mint} position={[0.25, 0.66, 0.15]} />
+      </group>
+      <Spot label="Toy Box" task="toybox" walk={[-2.0, 0.9]} position={[-2.0, 0.6, 1.6]} hintY={0.6} emote="excited"
+        cat="SO many toys! I will play with the box." meow="Mrrp!" nar="A box of twenty toys. You have, naturally, selected the cardboard divider to attack." mood="calm" />
+
+      {/* laundry basket */}
+      <group position={[-3.6, 0, 1.4]}>
+        <Part geo="cyl" args={[0.4, 0.34, 0.6, 12]} color="#d9c7b0" position={[0, 0.3, 0]} />
+        <Part geo="rbox" args={[0.3, 0.2, 0.3, 0.05]} color={P.blue} position={[0.1, 0.6, 0]} rotation={[0.3, 0, 0.2]} outline={false} />
+      </group>
+      <Spot label="Laundry Basket" task="laundry" walk={[-3.3, 1.0]} position={[-3.6, 0.5, 1.4]} hintY={0.6} emote="sleep"
+        cat="Warm clothes. Clean clothes. My nest now." meow="...zzz" nar="You curled up in the clean laundry. It is now the fur laundry. It must be washed again." mood="defeated" />
+
+      {/* slippers on floor (attack + mini pineapple in a slipper) */}
+      <group position={[0.8, 0.04, 2.0]}>
+        <Part geo="capsule" args={[0.1, 0.18, 2, 6]} color={P.pink} rotation={[Math.PI / 2, 0, 0.2]} position={[-0.18, 0.08, 0]} />
+        <Part geo="capsule" args={[0.1, 0.18, 2, 6]} color={P.pink} rotation={[Math.PI / 2, 0, -0.1]} position={[0.18, 0.08, 0.1]} />
+      </group>
+      <Spot label="Attack the Slippers" task="slippers" walk={[0.8, 1.4]} position={[0.8, 0.12, 2.0]} hintY={0.3} emote="zoomies"
+        cat="Prey. Fluffy, defenceless prey." meow="Rrrr!" nar="You are savaging a slipper. The slipper has not moved. The slipper will never move. You know this." mood="calm" />
+      <Mini label="Inside a slipper?" task="mini_slipper" position={[1.0, 0.1, 2.1]} walk={[1.0, 1.4]} />
+
+      {/* window */}
+      <group position={[0.8, 1.6, -3.1]}>
+        <Window w={1.5} h={1.3} curtains={P.lavender} birds />
+      </group>
+      <Spot label="Bedroom Window" task="window_bed" walk={[0.8, -1.3]} position={[0.8, 1.6, -3.0]} hintY={0.3} emote="stare"
+        cat="A squirrel. We have unfinished business." meow="Ekekek!" nar="You and a squirrel are staring at each other through glass. A rivalry for the ages." mood="calm" />
+
+      {/* poster + diary + yarn */}
+      <group position={[-2.4, 2.0, -3.1]}>
+        <Part geo="box" args={[0.9, 1.1, 0.02]} color="#fff" />
+        <group position={[0, 0.2, 0.03]} scale={0.5}><Pineapple s={0.6} /></group>
+        <mesh position={[0, -0.35, 0.03]}><planeGeometry args={[0.8, 0.25]} /><meshBasicMaterial map={signTexture('STAY JUICY', { bg: '#fff', fg: P.pineDark })} /></mesh>
+      </group>
+      <Spot label="Poster" task="poster" walk={[-2.4, -1.3]} position={[-2.4, 2.0, -3.0]} hintY={0.3} emote="proud"
+        cat="'STAY JUICY.' Words to live by." meow="Mrr." nar="A motivational pineapple poster. 'Stay Juicy.' You take this far too seriously." mood="calm" />
+
+      {/* yarn ball on floor */}
+      <group position={[2.6, 0.04, 1.8]}>
+        <Part geo="sphere" args={[0.18, 10, 8]} color={P.yellow} />
+        <Part geo="torus" args={[0.19, 0.01, 4, 16]} color={P.pineDark} rotation={[0.5, 0.3, 0]} outline={false} />
+      </group>
+      <Spot label="Unravel the Yarn" task="yarn" walk={[2.4, 1.5]} position={[2.6, 0.18, 1.8]} hintY={0.3} emote="excited"
+        cat="It must ALL come apart. Every inch." meow="Mrrp!" nar="The yarn ball is now a yarn ex-ball. The whole room is a crime scene of yellow string." mood="annoyed" item="yarn" />
+
+      {/* diary (on the bed) */}
+      <Spot label="Owner's Diary" task="diary" walk={[0.8, 0.2]} position={[1.4, 0.68, -0.2]} hintY={0.3} emote="smug"
+        cat="'Dear Diary, the cat is plotting something.' ...Accurate." meow="Mrr." nar="You are reading a private diary. The latest entry is about you. It is not flattering. It is correct." mood="calm">
+        <Part geo="rbox" args={[0.3, 0.05, 0.22, 0.02]} color={P.red} position={[0, 0.03, 0]} />
+      </Spot>
+    </RoomShell>
+  );
+}
+
+/* ================================================================== BATHROOM */
+
+export function Bathroom() {
+  return (
+    <RoomShell wall="#d6ecff" stripe="#bfe0ff" floor="tile" floorA="#eef7ff" floorB="#d4e9fb">
+      {/* exit to bedroom (left) */}
+      <group position={[-5.2, 0, 0.6]}>
+        <GoSpot label="← Bedroom" to="bedroom" from="bathroom" walk={[-4.2, 0.6]} rotation={[0, Math.PI / 2, 0]}>
+          <Door color={P.lavender} sign="BED" side="left" />
+        </GoSpot>
+      </group>
+
+      {/* bathtub (back) */}
+      <group position={[-2.6, 0, -2.3]}>
+        <Part geo="rbox" args={[2.6, 0.7, 1.1, 0.2]} color="#fff" position={[0, 0.4, 0]} />
+        <Part geo="rbox" args={[2.3, 0.4, 0.85, 0.18]} color="#cfeaff" position={[0, 0.55, 0]} outline={false} />
+        {/* bubbles */}
+        {[[-0.7, 0.2], [-0.2, -0.1], [0.3, 0.15], [0.7, -0.05], [0.0, 0.25]].map(([x, z], i) => (
+          <Part key={i} geo="sphere" args={[0.12 + (i % 3) * 0.03, 8, 6]} color="#fff" position={[x, 0.7, z]} outline={false} opacity={0.9} />
+        ))}
+      </group>
+      <Spot label="Look in the Bathtub" task="bathtub" walk={[-2.6, -1.2]} position={[-2.6, 0.7, -1.6]} hintY={0.5} emote="surprised"
+        cat="Bubbles. A monster made of bubbles." meow="Mrp?!" nar="You are deeply suspicious of the bubble bath. As a cat should be. Water is the enemy." mood="calm" />
+      <Mini label="In the bubbles?" task="mini_tub" position={[-2.0, 0.78, -2.2]} walk={[-2.2, -1.2]} />
+
+      {/* toilet */}
+      <group position={[2.6, 0, -2.3]}>
+        <Part geo="cyl" args={[0.3, 0.26, 0.5, 14]} color="#fff" position={[0, 0.25, 0]} />
+        <Part geo="torus" args={[0.26, 0.09, 8, 16]} color="#fff" position={[0, 0.5, 0.02]} rotation={[Math.PI / 2, 0, 0]} />
+        <Part geo="rbox" args={[0.5, 0.5, 0.14, 0.05]} color="#fff" position={[0, 0.65, -0.3]} />
+        <Part geo="rbox" args={[0.5, 0.06, 0.5, 0.05]} color="#eef3f7" position={[0, 0.56, 0.02]} rotation={[0.2, 0, 0]} />
+      </group>
+      <Spot label="Stare into the Toilet" task="toilet" walk={[2.6, -1.2]} position={[2.6, 0.6, -1.7]} hintY={0.5} emote="stare"
+        cat="The forbidden water bowl. So mysterious." meow="Mrr..." nar="Please do not drink from the toilet. There is a bowl of fresh water four feet away. Please." mood="annoyed" />
+
+      {/* sink + mirror cabinet + toothbrush + soap + hairdryer */}
+      <group position={[0.2, 0, -2.6]}>
+        <Part geo="rbox" args={[1.2, 0.2, 0.7, 0.06]} color="#fff" position={[0, 0.9, 0]} />
+        <Part geo="cyl" args={[0.26, 0.24, 0.12, 14]} color="#eef3f7" position={[0, 0.9, 0]} outline={false} />
+        <Part geo="box" args={[0.1, 0.8, 0.3]} color="#fff" position={[0, 0.45, 0]} />
+        <Part geo="cyl" args={[0.025, 0.025, 0.2, 6]} color="#cfd8e0" position={[0, 1.02, -0.18]} />
+        <Part geo="box" args={[0.025, 0.02, 0.12]} color="#cfd8e0" position={[0, 1.12, -0.11]} outline={false} />
+        {/* mirror cabinet */}
+        <Part geo="rbox" args={[0.9, 1.0, 0.12, 0.04]} color={P.woodLight} position={[0, 2.0, -0.3]} />
+        <mesh position={[0, 2.0, -0.23]}><planeGeometry args={[0.72, 0.84]} /><meshBasicMaterial color="#cfe6f2" /></mesh>
+        {/* toothbrush in a cup */}
+        <Part geo="cyl" args={[0.05, 0.05, 0.14, 8]} color={P.mint} position={[0.35, 1.0, 0.1]} />
+        <Part geo="cyl" args={[0.012, 0.012, 0.22, 5]} color={P.pink} position={[0.35, 1.14, 0.1]} outline={false} />
+        {/* soap */}
+        <Part geo="rbox" args={[0.16, 0.08, 0.1, 0.03]} color="#ffd1e8" position={[-0.35, 0.98, 0.1]} />
+        {/* hairdryer on a hook */}
+        <group position={[0.5, 1.5, -0.28]} rotation={[0, 0, -0.5]}>
+          <Part geo="cyl" args={[0.09, 0.09, 0.26, 10]} color={P.coral} rotation={[Math.PI / 2, 0, 0]} />
+          <Part geo="cyl" args={[0.05, 0.06, 0.2, 8]} color={P.coral} position={[0, -0.14, 0]} />
+        </group>
+      </group>
+      <Spot label="Toothbrush" task="toothbrush" walk={[0.5, -1.3]} position={[0.55, 1.05, -2.3]} hintY={0.3} emote="stare"
+        cat="Minty. Bristly. Unknowable." meow="Snf." nar="You knocked the toothbrush into the sink. The human will use it anyway. They do not know. We will not tell them." mood="calm" />
+      <Spot label="Open the Cabinet" task="cabinet" walk={[0.2, -1.3]} position={[0.2, 2.0, -2.35]} hintY={0.4} emote="paw" sfx="door"
+        cat="Secret shelves! For my secret hoard!" meow="Mp!" nar="The medicine cabinet contains plasters and a very old vitamin. You are thrilled by neither." mood="calm" />
+      <Spot label="Sniff the Soap" task="soap" walk={[-0.2, -1.3]} position={[-0.15, 1.0, -2.3]} hintY={0.3} emote="stare"
+        cat="It smells like FLOWERS. Deeply offensive." meow="Pfft." nar="You have sniffed the fancy soap and recoiled in horror. It is lavender. You will live." mood="calm" />
+      <Spot label="The Hair Dryer" task="hairdryer" walk={[0.5, -1.3]} position={[0.52, 1.5, -2.35]} hintY={0.4} emote="surprised"
+        cat="The Loud Enemy sleeps. Do not wake it." meow="...!" nar="You are staring down the hair dryer. The ancient foe. It is unplugged. You know no peace regardless." mood="calm" />
+      <Spot label="Make Faces in the Mirror" task="mirror_bath" walk={[0.2, -1.3]} position={[0.2, 1.7, -2.4]} hintY={0.3} emote="happy"
+        cat="This is my 'majestic' face. And my 'snack' face." meow="Mrr!" nar="You are making faces at yourself in the mirror. The mirror cat is winning." mood="calm" />
+
+      {/* scale on floor */}
+      <group position={[-3.6, 0.04, 1.2]}>
+        <Part geo="rbox" args={[0.5, 0.08, 0.5, 0.04]} color={P.grey} position={[0, 0.04, 0]} />
+        <Part geo="circle" args={[0.12, 16]} color="#fff" position={[0, 0.09, 0.1]} rotation={[-Math.PI / 2, 0, 0]} outline={false} />
+      </group>
+      <Spot label="Step on the Scale" task="scale" walk={[-3.3, 1.1]} position={[-3.6, 0.1, 1.2]} hintY={0.3} emote="sit"
+        cat="A respectable weight. Mostly floof." meow="Mp." nar="The scale reads a number. We will not discuss the number. It is, I am told, 'mostly fur'." mood="calm" />
+
+      {/* toilet paper on a holder (unroll minigame-lite) */}
+      <group position={[4.3, 0, -1.4]}>
+        <Part geo="cyl" args={[0.12, 0.12, 0.3, 12]} color="#fff" rotation={[0, 0, Math.PI / 2]} position={[0, 1.0, 0]} />
+        <Part geo="box" args={[0.4, 0.04, 0.04]} color={P.greyDark} position={[0, 1.0, 0]} outline={false} />
+        {/* draped sheet */}
+        <Part geo="box" args={[0.24, 0.9, 0.01]} color="#fff" position={[0.12, 0.55, 0]} outline={false} />
+      </group>
+      <Spot label="Unroll the Toilet Paper" task="tp_roll" walk={[3.9, -0.8]} position={[4.3, 0.9, -1.2]} hintY={0.6} emote="zoomies"
+        cat="Spin it. SPIN THE PAPER WHEEL." meow="Fwfwfw!" nar="The entire roll. Across the entire floor. A toilet paper carpet. You absolute menace." mood="furious" />
+
+      {/* shower curtain */}
+      <group position={[-2.6, 0, -1.7]}>
+        <Part geo="box" args={[2.6, 0.04, 0.04]} color="#cfd8e0" position={[0, 2.2, 0]} outline={false} />
+        <Part geo="box" args={[2.4, 1.8, 0.03]} color={P.mint} position={[0, 1.3, 0.04]} opacity={0.85} />
+        <group position={[0, 1.4, 0.06]} scale={0.5}><Pineapple s={0.5} /></group>
+      </group>
+      <Spot label="Climb the Shower Curtain" task="curtain" walk={[-2.6, -1.0]} position={[-2.6, 1.3, -1.6]} hintY={0.8} emote="jump"
+        cat="To the TOP. Like a tiny mountaineer." meow="Hup!" nar="You climbed the shower curtain. You are now stuck at the top of the shower curtain. We both saw this coming." mood="annoyed" sfx="crash" />
+
+      {/* rubber duck + dripping tap + litter box */}
+      <group position={[3.4, 0.04, 1.6]}>
+        <Part geo="sphere" args={[0.14, 10, 7]} color={P.yellow} position={[0, 0.12, 0]} />
+        <Part geo="sphere" args={[0.09, 8, 6]} color={P.yellow} position={[0, 0.26, 0.08]} />
+        <Part geo="cone" args={[0.04, 0.1, 5]} color={P.orange} position={[0, 0.27, 0.2]} rotation={[Math.PI / 2, 0, 0]} outline={false} />
+      </group>
+      <Spot label="Rubber Duck" task="duck" walk={[3.1, 1.3]} position={[3.4, 0.2, 1.6]} hintY={0.3} emote="paw" sfx="squeak"
+        cat="SQUEAK. It spoke to me. It is alive." meow="Mrp!" nar="You squeaked the rubber duck. You are now convinced the duck is sentient. It is not. Probably." mood="calm" />
+      <Spot label="Dripping Tap" task="drip" walk={[0.5, -1.3]} position={[0.2, 0.9, -2.2]} hintY={0.3} emote="stare"
+        cat="Drip. Drip. I could watch this forever." meow="...mrr..." nar="You have been watching a dripping tap for twenty minutes. This is your TED talk." mood="calm" />
+      <group position={[4.0, 0, 1.4]}>
+        <Part geo="rbox" args={[0.8, 0.3, 0.6, 0.06]} color={P.lavender} position={[0, 0.15, 0]} />
+        <Part geo="box" args={[0.7, 0.1, 0.5]} color="#e8dcc4" position={[0, 0.2, 0]} outline={false} />
+      </group>
+      <Spot label="Your Litter Box" task="litter" walk={[3.7, 1.2]} position={[4.0, 0.2, 1.4]} hintY={0.3} emote="smug"
+        cat="My private office. Do NOT look." meow="...shh." nar="This is your private office. I will respect your privacy. Everyone in a four-mile radius will respect it too." mood="calm" />
+
+      {/* towel on a rack */}
+      <group position={[2.4, 0, 1.0]} rotation={[0, -0.3, 0]}>
+        <Part geo="box" args={[0.6, 0.04, 0.04]} color={P.greyDark} position={[0, 1.2, 0]} outline={false} />
+        <Part geo="box" args={[0.5, 0.7, 0.03]} color={P.coral} position={[0, 0.85, 0.02]} />
+      </group>
+      <Spot label="The Towel" task="towel" walk={[2.2, 0.6]} position={[2.4, 0.85, 1.0]} hintY={0.6} emote="paw"
+        cat="It hangs there. Smugly. Not for long." meow="Bap!" nar="You pulled the towel down just to prove you could. You have proven it. Congratulations, I suppose." mood="annoyed" sfx="thud" />
+    </RoomShell>
+  );
+}
+

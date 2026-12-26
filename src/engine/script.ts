@@ -122,6 +122,19 @@ export const api = {
   beat(b: Beat) {
     game().setBeat(b);
   },
+  /** Mark Chapter 1 finished. */
+  complete() {
+    game().setProgress((p) => ({ ...p, chapter1Complete: true }));
+    game().save();
+  },
+  /** Persist progress now. */
+  save() {
+    game().save();
+  },
+  /** Replace progress (used rarely by story). */
+  setProgress(fn: (p: import('./types').Progress) => import('./types').Progress) {
+    game().setProgress(fn);
+  },
   sfx(name: keyof typeof audio & string, ...args: number[]) {
     const fn = (audio as unknown as Record<string, (...a: number[]) => void>)[name];
     if (typeof fn === 'function') fn.apply(audio, args);
