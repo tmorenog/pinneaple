@@ -111,6 +111,26 @@ export function patchWebGLPrecision() {
       };
     }
 
+    // 5) getContextAttributes() can be null on hardened browsers → three reads .alpha on it.
+    if (typeof p.getContextAttributes === 'function') {
+      const origGCA = p.getContextAttributes;
+      p.getContextAttributes = function (this: WebGLRenderingContext) {
+        return (
+          origGCA.call(this) || {
+            alpha: true,
+            antialias: false,
+            depth: true,
+            stencil: true,
+            premultipliedAlpha: true,
+            preserveDrawingBuffer: false,
+            powerPreference: 'default',
+            failIfMajorPerformanceCaveat: false,
+            desynchronized: false,
+          }
+        );
+      };
+    }
+
     p.__gspfPatched = true;
   }
 }
