@@ -247,8 +247,11 @@ export function World() {
         // beat, so the simplest reliable recovery is a reload (it resumes from the save).
         gl.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
+          // Only treat this as a real loss (iOS memory pressure) while we're actually in the game.
+          // Intentional teardown (ContextReaper on leaving the game screen) also fires this — ignore it.
+          if (game().screen !== 'game') return;
           game().save();
-          setTimeout(() => location.reload(), 400);
+          setTimeout(() => { if (game().screen === 'game') location.reload(); }, 400);
         });
       }}
     >

@@ -543,11 +543,17 @@ export function Kitchen() {
       {/* bowls on floor */}
       <group position={[3.4, 0, 1.4]}>
         <Part geo="cyl" args={[0.2, 0.22, 0.1, 12]} color={P.blue} position={[-0.3, 0.05, 0]} />
-        <Part geo="cyl" args={[0.16, 0.18, 0.04, 12]} color="#5aa6ff" position={[-0.3, 0.09, 0]} outline={false} />
+        {/* the "water" is, of course, pineapple juice */}
+        <Part geo="cyl" args={[0.16, 0.18, 0.04, 12]} color="#ffcf3f" position={[-0.3, 0.09, 0]} outline={false} />
         <Part geo="cyl" args={[0.2, 0.22, 0.1, 12]} color={P.pine} position={[0.3, 0.05, 0]} />
       </group>
       <Spot label="Water Bowl" task="bowl_drink" walk={[3.1, 1.2]} position={[3.1, 0.12, 1.4]} hintY={0.3} emote="sit"
-        cat="*lap lap lap* Prefer the tap, honestly." meow="lap lap" nar="There is a full water bowl right there. You will, of course, demand the bathroom tap later." mood="calm" />
+        use={async (s) => {
+          await s.cat('*lap lap lap* Best water ever. Tastes like pure victory.', 'lap lap', 'happy');
+          await s.n('Wait. Is that pineapple juice?', 'suspicious');
+          await s.n('WHY IS THERE PINEAPPLE IN THE WATER BOWL?', 'furious', true);
+          s.task('bowl_drink');
+        }} />
       <Spot label="Food Bowl" task="bowl_food" walk={[3.7, 1.2]} position={[3.7, 0.12, 1.4]} hintY={0.3} emote="stare"
         cat="Empty. EMPTY. This is a crisis." meow="MROW!" nar="There is food in it. I can see the food in it. You are staring at food and screaming." mood="annoyed" />
 

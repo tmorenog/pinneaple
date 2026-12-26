@@ -73,7 +73,10 @@ export interface Progress {
   started: boolean;
   beat: Beat;
   scene: SceneId;
+  /** Unique cat things discovered (for sparkles / "which have I found"). */
   tasks: string[];
+  /** Total cat things done toward the 80, counting repeats. */
+  deeds?: number;
   items: string[];
   flags: Record<string, number | string | boolean>;
   catPos?: [number, number];

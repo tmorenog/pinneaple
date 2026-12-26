@@ -534,8 +534,8 @@ function Complete() {
         <h2>Chapter 1 Complete!</h2>
         <p style={{ marginTop: -8, fontWeight: 600 }}>“The Pineapple Problem”</p>
         {isMobile ? <StaticCat /> : <Boundary fallback={null}><StatueCanvas /></Boundary>}
-        <div className="plinth" />
-        <p>You are now a museum exhibit: <b>“The One Who Loved It Most.”</b> The plaque says this is only Chapter 1 of&nbsp;???.</p>
+        <p style={{ fontWeight: 700, fontSize: 20 }}>You survived the pineapple problem.</p>
+        <p style={{ marginTop: -6, fontStyle: 'italic', opacity: 0.85 }}>…Or did you?</p>
         <div className="stat-row">
           <div className="stat"><b>{count}</b>cat things</div>
           <div className="stat"><b>{items}</b>treasures</div>
@@ -551,15 +551,31 @@ function Complete() {
 }
 
 function ComingSoon() {
+  const replay = () => { game().newGame(); setScreen('game'); };
   return (
     <div className="screen coming-bg">
       <div className="panel">
+        <div className="coming-banner">A new adventure is growing</div>
         <h2>Chapter 2</h2>
-        <p className="title-font" style={{ fontSize: 30, color: 'var(--pine)' }}>COMING SOON</p>
-        <p>The Pineapple ??? has pulled our hero across the stars. New worlds. New fruit. New, frankly unnecessary, problems. (Possibly more dogs.)</p>
-        <p className="foot-note">Thank you for playing Chapter 1! 🍍</p>
-        <div style={{ height: 10 }} />
-        <button className="btn primary big" onClick={() => setScreen('menu')}>Back to Menu</button>
+        <p className="title-font" style={{ fontSize: 34, color: 'var(--pine)', margin: '2px 0 6px' }}>COMING SOON…</p>
+        {/* mysterious silhouette hint */}
+        <div className="coming-mystery" aria-hidden>
+          <div className="cm-cat">🐈‍⬛</div>
+          <div className="cm-hat">🍍</div>
+          <div className="cm-q">?</div>
+        </div>
+        <div className="dialogue" style={{ textAlign: 'left', marginTop: 4 }}>
+          <div className="who narrator">Narrator</div>
+          <div className="text" style={{ color: 'var(--ink)' }}>“Oh no. There’s MORE?”</div>
+        </div>
+        <div className="dialogue" style={{ textAlign: 'left' }}>
+          <div className="who narrator">Narrator</div>
+          <div className="text" style={{ color: 'var(--ink)' }}>“I knew I should’ve retired.”</div>
+        </div>
+        <div className="col" style={{ gap: 10, marginTop: 6 }}>
+          <button className="btn primary big" onClick={replay}>Replay Chapter 1</button>
+          <button className="btn" onClick={() => setScreen('menu')}>Back to Main Menu</button>
+        </div>
       </div>
     </div>
   );
@@ -587,7 +603,7 @@ export function App() {
   useEffect(() => {
     (window as unknown as { PCPH?: unknown }).PCPH = {
       game, run, beginAdventure,
-      completeAllTasks: () => game().setProgress((p) => ({ ...p, tasks: TASKS.map((t) => t.id), beat: 'house' })),
+      completeAllTasks: () => game().setProgress((p) => ({ ...p, tasks: TASKS.map((t) => t.id), deeds: TASKS.length, beat: 'house' })),
     };
   }, []);
 

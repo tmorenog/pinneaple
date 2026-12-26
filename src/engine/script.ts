@@ -97,15 +97,20 @@ export const api = {
   has(k: string) {
     return !!game().progress.flags[k];
   },
+  /** Count a cat thing toward the 80. Repeats still count (the counter keeps climbing). */
   task(id: string) {
     const g = game();
-    if (g.hasTask(id) || !TASK_BY_ID[id]) return false;
-    g.setProgress((p) => ({ ...p, tasks: [...p.tasks, id] }));
-    const n = g.taskCount();
+    if (!TASK_BY_ID[id]) return false;
+    const p0 = g.progress;
+    const isNew = !p0.tasks.includes(id);
+    // total deeds, never below the number of unique things found, +1 for this one
+    const raw = Math.max(p0.deeds ?? 0, p0.tasks.length) + 1;
+    g.setProgress((p) => ({ ...p, tasks: isNew ? [...p.tasks, id] : p.tasks, deeds: raw }));
     audio.task();
     g.toast({ text: `${TASK_BY_ID[id].name}`, icon: '✔', kind: 'task' });
-    if (n === TASK_TOTAL) setTimeout(() => g.toast({ text: 'All 80 tasks done! The mysterious door is unlocked!', icon: '🚪', kind: 'info' }), 900);
-    pendingMilestone = n;
+    if (raw === TASK_TOTAL) setTimeout(() => g.toast({ text: 'That is 80! The mysterious door is unlocked!', icon: '🚪', kind: 'info' }), 900);
+    // raw (uncapped) so each milestone fires once as the total climbs
+    pendingMilestone = raw;
     g.save();
     return true;
   },

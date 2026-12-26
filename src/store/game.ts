@@ -12,6 +12,7 @@ export const freshProgress = (): Progress => ({
   beat: 'intro',
   scene: 'living',
   tasks: [],
+  deeds: 0,
   items: [],
   flags: {},
   chapter1Complete: false,
@@ -157,7 +158,11 @@ export const useGame = create<State>()((set, get) => {
       set({ progress: freshProgress(), hasSave: false });
     },
     hasTask: (id) => get().progress.tasks.includes(id),
-    taskCount: () => Math.min(get().progress.tasks.length, TASK_TOTAL),
+    // counts total cat things done (repeats included), never below the number of unique ones
+    taskCount: () => {
+      const p = get().progress;
+      return Math.min(Math.max(p.deeds ?? 0, p.tasks.length), TASK_TOTAL);
+    },
     setFlag: (k, v) => set({ progress: { ...get().progress, flags: { ...get().progress.flags, [k]: v } } }),
     flag: (k) => get().progress.flags[k],
     setBeat: (beat) => {
