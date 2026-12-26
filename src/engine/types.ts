@@ -8,10 +8,14 @@ export type SceneId =
   | 'paradise'
   | 'town'
   | 'festival'
-  | 'contest';
+  | 'contest'
+  // Chapter 2
+  | 'museum'
+  | 'planetpineapple';
 
 /** Story position inside a chapter. Each beat can be resumed after a refresh. */
 export type Beat =
+  // Chapter 1
   | 'intro'
   | 'house'
   | 'paradise'
@@ -21,11 +25,22 @@ export type Beat =
   | 'cherry'
   | 'gifts'
   | 'planetBark'
-  | 'done';
+  | 'done'
+  // Chapter 2
+  | 'c2_home'
+  | 'c2_lucky'
+  | 'c2_picnic'
+  | 'c2_museum'
+  | 'c2_planet'
+  | 'c2_rolo'
+  | 'c2_explosion'
+  | 'c2_feast'
+  | 'c2_owner'
+  | 'c2_done';
 
 export type Screen = 'menu' | 'game' | 'chapters' | 'settings' | 'complete' | 'comingsoon';
 
-export type Speaker = 'narrator' | 'cat' | 'lucky' | 'cherry' | 'owner' | 'host' | 'god' | 'contestant';
+export type Speaker = 'narrator' | 'cat' | 'lucky' | 'cherry' | 'owner' | 'host' | 'god' | 'contestant' | 'rolo' | 'george';
 
 export type NarratorMood = 'calm' | 'curious' | 'suspicious' | 'annoyed' | 'angry' | 'furious' | 'defeated' | 'shocked';
 
@@ -81,6 +96,9 @@ export interface Progress {
   flags: Record<string, number | string | boolean>;
   catPos?: [number, number];
   chapter1Complete: boolean;
+  /** Which chapter is currently being played (1 by default). */
+  chapter?: 1 | 2;
+  chapter2Complete?: boolean;
   savedAt?: number;
 }
 

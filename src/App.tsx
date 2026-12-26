@@ -8,7 +8,7 @@ import { KittyCat, KCOATS, type Xform } from './characters/KittyCat';
 import { audio } from './engine/audio';
 import { run, advance, type ScriptAPI } from './engine/script';
 import { intro, resumeAdventure, beginAdventure } from './story/chapter1';
-import { TASKS, TASK_TOTAL } from './data/tasks';
+import { TASKS, TASK_GOAL } from './data/tasks';
 import { ITEMS } from './data/items';
 import { SCENES, SPAWNS } from './data/scenes';
 import { Boundary, NoWebGL, isMobile } from './ui/Boundary';
@@ -30,6 +30,8 @@ const SPEAKER_NAME: Record<Speaker, string> = {
   host: 'The Host',
   god: 'Pineapple God',
   contestant: 'Contestant',
+  rolo: 'Rolo',
+  george: 'George',
 };
 
 function setScreen(s: Screen) { game().setScreen(s); }
@@ -315,8 +317,10 @@ function TasksOverlay() {
   const groups = ['living', 'kitchen', 'bedroom', 'bathroom', 'self'];
   return (
     <OverlayShell>
-      <h2>Cat Things — {count} / {TASK_TOTAL}</h2>
-      {count >= TASK_TOTAL && <p style={{ color: '#3aa655', fontWeight: 600 }}>All done! The Mysterious Door is unlocked. 🚪</p>}
+      <h2>Cat Things — {count} / {TASK_GOAL}</h2>
+      {count >= TASK_GOAL
+        ? <p style={{ color: '#3aa655', fontWeight: 600 }}>Goal reached! The Mysterious Door is unlocked. 🚪 (Keep doing more if you like!)</p>
+        : <p style={{ opacity: 0.75 }}>Do any {TASK_GOAL} cat things to open the door — repeats count too!</p>}
       {groups.map((room) => {
         const list = TASKS.filter((t) => t.room === room);
         return (
@@ -487,7 +491,7 @@ function Game() {
       <ConfettiLayer />
       <div className="hud">
         <div className="hud-top-left">
-          <div className="pill"><span>🍍</span><span>Cat Things</span><span className="count">{count}/{TASK_TOTAL}</span></div>
+          <div className="pill"><span>🍍</span><span>Cat Things</span><span className="count">{count}/{TASK_GOAL}</span></div>
           {objective && beat !== 'done' && <div className="pill objective">🎯 {objective}</div>}
         </div>
         <div className="hud-top-right">

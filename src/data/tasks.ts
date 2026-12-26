@@ -101,7 +101,12 @@ export const TASKS: TaskDef[] = [
   T('mini_rug', 'living', 'Find the mini pineapple under the rug', 'Hidden pineapple #6 (living room)'),
 ];
 
+// How many cat things the house actually contains (every hotspot). Kept at 80 so the
+// house stays full of things to do.
 export const TASK_TOTAL = 80;
+// How many cat things you must do to unlock the Mysterious Door. Repeats count, so this
+// is just a target the counter climbs to — you never have to find unique ones.
+export const TASK_GOAL = 20;
 export const TASK_BY_ID = Object.fromEntries(TASKS.map((t) => [t.id, t]));
 
 if (TASKS.length !== TASK_TOTAL || new Set(TASKS.map((t) => t.id)).size !== TASK_TOTAL) {

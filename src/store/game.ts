@@ -1,7 +1,7 @@
 // Central game state (zustand). Progress + settings persist in localStorage.
 import { create } from 'zustand';
 import type { Beat, CatEmote, Choice, DialogueLine, Minigame, Progress, SceneId, Screen, Settings } from '../engine/types';
-import { TASK_TOTAL } from '../data/tasks';
+import { TASK_GOAL } from '../data/tasks';
 
 export const SAVE_KEY = 'pcph-save-v1';
 export const SETTINGS_KEY = 'pcph-settings-v1';
@@ -161,7 +161,7 @@ export const useGame = create<State>()((set, get) => {
     // counts total cat things done (repeats included), never below the number of unique ones
     taskCount: () => {
       const p = get().progress;
-      return Math.min(Math.max(p.deeds ?? 0, p.tasks.length), TASK_TOTAL);
+      return Math.min(Math.max(p.deeds ?? 0, p.tasks.length), TASK_GOAL);
     },
     setFlag: (k, v) => set({ progress: { ...get().progress, flags: { ...get().progress.flags, [k]: v } } }),
     flag: (k) => get().progress.flags[k],

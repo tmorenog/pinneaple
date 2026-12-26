@@ -11,9 +11,12 @@ export const SPAWNS: Record<SceneId, Record<string, Spawn>> = {
   bedroom: { default: [-4.2, 0.6, Math.PI / 2], living: [-4.2, 0.6, Math.PI / 2], bathroom: [4.2, 0.6, -Math.PI / 2] },
   bathroom: { default: [-4.2, 0.6, Math.PI / 2], bedroom: [-4.2, 0.6, Math.PI / 2] },
   paradise: { default: [0, 3, Math.PI] },
-  town: { default: [-7.2, 1.2, Math.PI / 2], living: [-7.2, 1.2, Math.PI / 2], festival: [8.6, 1.4, -Math.PI / 2] },
+  town: { default: [-7.2, 1.2, Math.PI / 2], living: [-7.2, 1.2, Math.PI / 2], festival: [8.6, 1.4, -Math.PI / 2], museum: [8.6, 1.4, -Math.PI / 2] },
   festival: { default: [-8.4, 1.6, Math.PI / 2], town: [-8.4, 1.6, Math.PI / 2] },
   contest: { default: [0, 0.7, 0] },
+  // Chapter 2
+  museum: { default: [-4.5, 1.6, Math.PI / 2], town: [-4.5, 1.6, Math.PI / 2], planetpineapple: [3.4, 1.4, -Math.PI / 2] },
+  planetpineapple: { default: [-3.5, 2.4, Math.PI / 2], museum: [-3.5, 2.4, Math.PI / 2] },
 };
 
 export interface SceneConfig {
@@ -36,6 +39,9 @@ export const SCENES: Record<SceneId, SceneConfig> = {
   town: { name: 'Town', music: 'town', bounds: [-9.2, 9.2, -0.4, 3.6], cam: { pos: [0, 9.5, 16.5], target: [0, 1.2, 0], fov: 36 }, sky: '#8fd6ff' },
   festival: { name: 'Pineapple Festival', music: 'festival', bounds: [-9.2, 9.2, -0.2, 3.8], cam: { pos: [0, 9.5, 16.5], target: [0, 1.2, 0], fov: 36 }, sky: '#8fd6ff' },
   contest: { name: 'Fruit Outfit Contest', music: 'contest', bounds: [-5, 5, 0.5, 3], cam: { pos: [0, 5.2, 12.5], target: [0, 1.6, 0], fov: 34 }, sky: '#3a2a6e' },
+  // Chapter 2
+  museum: { name: 'Space Museum', music: 'town', bounds: [-6, 6, -0.4, 3.4], cam: { pos: [0, 8.5, 15.5], target: [0, 1.6, -0.5], fov: 36 }, sky: '#242a5e' },
+  planetpineapple: { name: 'Planet Pineapple', music: 'paradise', bounds: [-7, 7, -0.4, 4], cam: { pos: [0, 8, 16], target: [0, 1.8, -0.5], fov: 40 }, sky: '#ffcf3f' },
 };
 
 export interface Shot {
@@ -50,6 +56,9 @@ export const SHOTS: Partial<Record<SceneId, Record<string, Shot>>> = {
     window: { pos: [-2.2, 2.4, 2.6], target: [-3.3, 1.3, -2.2], fov: 34 },
     door: { pos: [0.6, 2.6, 4.6], target: [0.6, 1.5, -2.6], fov: 34 },
     table: { pos: [-0.6, 2.6, 3.8], target: [-1.2, 0.6, 0.2], fov: 34 },
+    computer: { pos: [-1.6, 2.4, 2.2], target: [-3.1, 1.0, -1.9], fov: 34 },
+    pile: { pos: [0, 3.2, 5.2], target: [0, 0.8, 0.2], fov: 40 },
+    owner: { pos: [1.2, 2.6, 4.4], target: [1.4, 1.2, -1.6], fov: 34 },
   },
   paradise: {
     wide: { pos: [0, 4, 16], target: [0, 5, 0], fov: 42 },
@@ -57,6 +66,18 @@ export const SHOTS: Partial<Record<SceneId, Record<string, Shot>>> = {
   },
   town: {
     lucky: { pos: [1.8, 2.6, 6.6], target: [0.8, 0.8, 1], fov: 34 },
+    picnic: { pos: [-3.4, 2.2, 6.2], target: [-4.2, 0.6, 1.4], fov: 32 },
+  },
+  museum: {
+    wide: { pos: [0, 6, 13], target: [0, 1.6, -0.5], fov: 38 },
+    lucky: { pos: [-2.4, 2.6, 6.6], target: [-3.4, 0.8, 1], fov: 34 },
+    portal: { pos: [0, 3.4, 9], target: [3.6, 1.6, -1], fov: 40 },
+  },
+  planetpineapple: {
+    wide: { pos: [0, 7, 15], target: [0, 2.2, -0.5], fov: 44 },
+    lucky: { pos: [-1.6, 2.6, 7], target: [-2.6, 0.9, 1.2], fov: 34 },
+    rolo: { pos: [3.0, 2.8, 7], target: [4.0, 1.3, -0.5], fov: 34 },
+    giant: { pos: [0, 4.5, 12], target: [0, 3.0, -1], fov: 44 },
   },
   festival: {
     lucky: { pos: [-1.5, 2.6, 7], target: [-2.4, 0.8, 1.2], fov: 34 },

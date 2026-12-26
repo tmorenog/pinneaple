@@ -3,7 +3,7 @@
 // to read and extend.
 import { useGame, game, catXform } from '../store/game';
 import { audio } from './audio';
-import { TASK_TOTAL, TASK_BY_ID } from '../data/tasks';
+import { TASK_GOAL, TASK_BY_ID } from '../data/tasks';
 import { ITEMS } from '../data/items';
 import { SPAWNS } from '../data/scenes';
 import type { Beat, CatEmote, Choice, DialogueLine, MinigameKind, NarratorMood, SceneId, Screen, Speaker } from './types';
@@ -97,7 +97,7 @@ export const api = {
   has(k: string) {
     return !!game().progress.flags[k];
   },
-  /** Count a cat thing toward the 80. Repeats still count (the counter keeps climbing). */
+  /** Count a cat thing toward the goal. Repeats still count (the counter keeps climbing). */
   task(id: string) {
     const g = game();
     if (!TASK_BY_ID[id]) return false;
@@ -108,7 +108,7 @@ export const api = {
     g.setProgress((p) => ({ ...p, tasks: isNew ? [...p.tasks, id] : p.tasks, deeds: raw }));
     audio.task();
     g.toast({ text: `${TASK_BY_ID[id].name}`, icon: '✔', kind: 'task' });
-    if (raw === TASK_TOTAL) setTimeout(() => g.toast({ text: 'That is 80! The mysterious door is unlocked!', icon: '🚪', kind: 'info' }), 900);
+    if (raw === TASK_GOAL) setTimeout(() => g.toast({ text: `That is ${TASK_GOAL}! The mysterious door is unlocked!`, icon: '🚪', kind: 'info' }), 900);
     // raw (uncapped) so each milestone fires once as the total climbs
     pendingMilestone = raw;
     g.save();
@@ -130,6 +130,11 @@ export const api = {
   /** Mark Chapter 1 finished. */
   complete() {
     game().setProgress((p) => ({ ...p, chapter1Complete: true }));
+    game().save();
+  },
+  /** Mark Chapter 2 finished. */
+  complete2() {
+    game().setProgress((p) => ({ ...p, chapter2Complete: true }));
     game().save();
   },
   /** Persist progress now. */

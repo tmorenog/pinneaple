@@ -3,7 +3,7 @@
 // (80 cat things); opening the Mysterious Door starts one continuous cutscene with a few choices,
 // broken into beats so a refresh can resume at the right spot. Dialogue follows the Chapter 1 guide.
 import { setMilestoneHandler, type ScriptAPI } from '../engine/script';
-import { TASK_TOTAL } from '../data/tasks';
+import { TASK_GOAL } from '../data/tasks';
 import type { Beat } from '../engine/types';
 
 /* ------------------------------------------------------------------ intro */
@@ -24,7 +24,7 @@ export async function intro(s: ScriptAPI) {
   await s.n('Maybe the cat just likes pineapples.', 'calm');
   // …and a pineapple tissue box. And a pineapple rug. And a pineapple everything.
   await s.n('THIS IS GETTING OUT OF HAND.', 'annoyed');
-  s.objective(`Do 80 cat things, then open the Mysterious Door. (0 / ${TASK_TOTAL})`);
+  s.objective(`Do ${TASK_GOAL} cat things, then open the Mysterious Door. (0 / ${TASK_GOAL})`);
   s.beat('house');
   s.save();
 }
@@ -33,16 +33,12 @@ export async function intro(s: ScriptAPI) {
 
 setMilestoneHandler((n) => {
   const react = (fn: (s: ScriptAPI) => Promise<void>) => fn;
-  if (n === 1) return react(async (s) => { await s.n('One cat thing done. Seventy-nine to go. This is going to be a long day for me.', 'calm'); });
-  if (n === 10) return react(async (s) => { await s.n('Ten down. The door hummed. I distinctly heard the door hum. I am choosing to ignore it.', 'curious'); });
-  if (n === 20) return react(async (s) => { await s.n('Twenty. A quarter of the way. The door is now humming a TUNE. A catchy one. I hate that it is catchy.', 'suspicious'); });
-  if (n === 30) return react(async (s) => { await s.n('Thirty! You have destroyed this house with great enthusiasm and zero remorse.', 'annoyed'); });
-  if (n === 40) return react(async (s) => { await s.n('HALFWAY. Forty cat things. The door is GLOWING now. Doors should not glow. I did not sign up for a glowing door.', 'annoyed'); });
-  if (n === 50) return react(async (s) => { await s.n('Fifty. The pineapples in this house have multiplied. I have COUNTED them. There are more than yesterday. Explain that.', 'suspicious'); });
-  if (n === 60) return react(async (s) => { await s.n('Sixty. I used to narrate a nice quiet nature documentary. Now I narrate THIS.', 'angry'); });
-  if (n === 70) return react(async (s) => { await s.n('SEVENTY. Nearly there. The whole floor is warm. Please tell me you are having second thoughts. You are not, are you.', 'angry'); });
-  if (n === 79) return react(async (s) => { await s.n('SEVENTY-NINE. ONE. MORE. CAT. THING. I am begging you. Do something boring. Do NOT open that door.', 'furious'); });
-  if (n === TASK_TOTAL) return react(async (s) => { await s.n('…and that is eighty. The door just went *click*. Oh no. Oh no no no.', 'shocked'); });
+  if (n === 1) return react(async (s) => { await s.n('One cat thing done. Nineteen to go. This is going to be a long day for me.', 'calm'); });
+  if (n === 5) return react(async (s) => { await s.n('Five down. The door hummed. I distinctly heard the door hum. I am choosing to ignore it.', 'curious'); });
+  if (n === 10) return react(async (s) => { await s.n('Ten. Halfway. The door is now humming a TUNE. A catchy one. I hate that it is catchy.', 'suspicious'); });
+  if (n === 15) return react(async (s) => { await s.n('Fifteen! You have destroyed this house with great enthusiasm and zero remorse. The door is GLOWING now. Doors should not glow.', 'annoyed'); });
+  if (n === 19) return react(async (s) => { await s.n('NINETEEN. ONE. MORE. CAT. THING. I am begging you. Do something boring. Do NOT open that door.', 'furious'); });
+  if (n === TASK_GOAL) return react(async (s) => { await s.n('…and that is twenty. The door just went *click*. Oh no. Oh no no no.', 'shocked'); });
   return null;
 });
 

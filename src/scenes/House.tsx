@@ -9,6 +9,7 @@ import { Pineapple, Crown } from '../characters/Pineapple';
 import { Person } from '../characters/People';
 import { useGame, game } from '../store/game';
 import { beginAdventure } from '../story/chapter1';
+import { TASK_GOAL } from '../data/tasks';
 import type { ScriptAPI } from '../engine/script';
 import type { CatEmote, NarratorMood, SceneId } from '../engine/types';
 
@@ -216,19 +217,20 @@ function Portrait({ face }: { face?: boolean }) {
 
 function MysteriousDoor() {
   const count = useGame((s) => s.taskCount());
-  const glow = count >= 80 ? '#ffe14a' : '#ffd86b';
+  const open = count >= TASK_GOAL;
+  const glow = open ? '#ffe14a' : '#ffd86b';
   return (
     <Hot
-      label={count >= 80 ? 'The Mysterious Door ✨' : 'The Mysterious Door'}
+      label={open ? 'The Mysterious Door ✨' : 'The Mysterious Door'}
       walk={[0.5, -1.9]}
       hintY={2.5}
       use={async (s) => {
-        if (game().taskCount() >= 80) {
+        if (game().taskCount() >= TASK_GOAL) {
           await beginAdventure(s);
         } else {
           s.emote('stare');
           await s.cat('Let me in. LET ME IN.', 'Mrrrow!', 'stare');
-          await s.n(`It is locked. You have done ${game().taskCount()} of 80 cat things. The door seems to be... waiting.`, 'suspicious');
+          await s.n(`It is locked. You have done ${game().taskCount()} of ${TASK_GOAL} cat things. The door seems to be... waiting.`, 'suspicious');
           await s.n('Do not ask me how a door waits. I do not make the rules in this house.', 'annoyed');
         }
       }}
@@ -238,13 +240,13 @@ function MysteriousDoor() {
         <Part geo="rbox" args={[1.1, 2.2, 0.1, 0.03]} color={P.pine} map={pineappleTexture()} position={[0, 1.25, 0.06]} />
         <mesh position={[0, 1.25, 0.12]}>
           <planeGeometry args={[1.0, 2.1]} />
-          <meshBasicMaterial color={glow} transparent opacity={count >= 80 ? 0.55 : 0.2} />
+          <meshBasicMaterial color={glow} transparent opacity={open ? 0.55 : 0.2} />
         </mesh>
         <Part geo="sphere" args={[0.07, 8, 6]} color={P.pineLeaf} position={[0.45, 1.25, 0.14]} />
         <group position={[0, 2.75, 0.1]} scale={0.7}><Crown s={0.9} /></group>
         <mesh position={[0, 0.2, 0.2]}>
           <planeGeometry args={[1.2, 0.3]} />
-          <meshBasicMaterial map={signTexture(count >= 80 ? 'OPEN?' : '???', { bg: P.cream, fg: P.pineDark, border: P.pineDark })} transparent />
+          <meshBasicMaterial map={signTexture(open ? 'OPEN?' : '???', { bg: P.cream, fg: P.pineDark, border: P.pineDark })} transparent />
         </mesh>
       </group>
     </Hot>
