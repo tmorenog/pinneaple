@@ -239,7 +239,7 @@ export function World() {
       shadows={hiQuality}
       dpr={isMobile ? 1 : quality === 'high' ? [1, 2] : 1}
       camera={{ position: [0, 8, 12], fov: 34, near: 0.1, far: 200 }}
-      gl={{ antialias: true, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
+      gl={{ antialias: !isMobile, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
       style={{ background: sky }}
       onPointerMissed={() => useGame.setState({ hover: null })}
       onCreated={({ gl }) => {

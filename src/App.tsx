@@ -483,7 +483,7 @@ function Game() {
   const interactive = !busy && !line;
   return (
     <div className="fill">
-      <Boundary fallback={<NoWebGL />}><World /></Boundary>
+      <Boundary fallback={(err) => <NoWebGL error={err} />}><World /></Boundary>
       <ConfettiLayer />
       <div className="hud">
         <div className="hud-top-left">
