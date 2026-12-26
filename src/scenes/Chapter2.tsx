@@ -63,6 +63,116 @@ function PlanetModel({ x, color, ring, s = 1, label }: { x: number; color: strin
   );
 }
 
+/* ------------------------------------------------------------------ museum decor */
+
+/** A soft translucent spotlight beam over an exhibit. */
+function SpotBeam({ x, z = -1.4, h = 2.4 }: { x: number; z?: number; h?: number }) {
+  return (
+    <mesh position={[x, 1.7 + h / 2, z]}>
+      <coneGeometry args={[0.72, h, 14, 1, true]} />
+      <meshBasicMaterial color="#fff6c8" transparent opacity={0.13} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+  );
+}
+
+/** Velvet-rope stanchion post. */
+function Stanchion({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <Part geo="cyl" args={[0.09, 0.11, 0.03, 10]} color={P.greyDark} position={[0, 0.02, 0]} outline={false} />
+      <Part geo="cyl" args={[0.04, 0.04, 0.72, 8]} color="#c9a24a" position={[0, 0.38, 0]} outline={false} />
+      <Part geo="sphere" args={[0.07, 10, 10]} color="#ffd24a" position={[0, 0.76, 0]} outline={false} />
+    </group>
+  );
+}
+
+/** Hanging solar-system mobile (slowly rotating). */
+function Mobile({ position }: { position: [number, number, number] }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame((_, dt) => { if (g.current) g.current.rotation.y += dt * 0.4; });
+  return (
+    <group position={position}>
+      <Part geo="cyl" args={[0.02, 0.02, 1.4, 5]} color={P.greyDark} position={[0, 0.7, 0]} outline={false} />
+      <group ref={g}>
+        <Part geo="ico" args={[0.3, 1]} color="#ffd24a" emissive="#ffb000" emissiveIntensity={0.5} outline={false} />
+        {[0, 1, 2].map((i) => {
+          const a = i * 2.1, r = 0.8 + i * 0.28;
+          return (
+            <group key={i} rotation={[0, a, 0]}>
+              <Part geo="cyl" args={[0.012, 0.012, r, 4]} color={P.greyDark} position={[r / 2, 0.02, 0]} rotation={[0, 0, Math.PI / 2]} outline={false} />
+              <Part geo="ico" args={[0.1 + i * 0.03, 1]} color={['#7cc4ff', P.coral, '#b48cff'][i]} position={[r, 0, 0]} outline={false} />
+            </group>
+          );
+        })}
+      </group>
+    </group>
+  );
+}
+
+/** A model rocket exhibit on a pedestal. */
+function RocketExhibit({ x, z = -1.3 }: { x: number; z?: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <Part geo="cyl" args={[0.34, 0.44, 0.9, 10]} color={P.greyDark} position={[0, 0.45, 0]} />
+      <Part geo="cyl" args={[0.46, 0.46, 0.1, 10]} color={P.grey} position={[0, 0.95, 0]} outline={false} />
+      <group position={[0, 1.0, 0]}>
+        <Part geo="cyl" args={[0.2, 0.24, 0.9, 12]} color={P.cream} position={[0, 0.45, 0]} />
+        <Part geo="cone" args={[0.2, 0.42, 12]} color={P.coral} position={[0, 1.1, 0]} outline={false} />
+        <Part geo="box" args={[0.46, 0.14, 0.02]} color="#7cc4ff" position={[0, 0.5, 0.2]} outline={false} />
+        {[-1, 1].map((sgn) => (
+          <Part key={sgn} geo="cone" args={[0.11, 0.3, 4]} color={P.coral} position={[sgn * 0.22, 0.12, 0]} rotation={[0, 0, sgn * 0.5]} outline={false} />
+        ))}
+        <Part geo="cone" args={[0.12, 0.42, 8]} color="#ffb000" position={[0, -0.28, 0]} rotation={[Math.PI, 0, 0]} emissive="#ff8a00" emissiveIntensity={0.7} outline={false} />
+      </group>
+    </group>
+  );
+}
+
+/** A satellite hanging from the ceiling (spins + bobs). */
+function Satellite({ position }: { position: [number, number, number] }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) { g.current.rotation.y = clock.elapsedTime * 0.5; g.current.position.y = position[1] + Math.sin(clock.elapsedTime) * 0.1; } });
+  return (
+    <group ref={g} position={position}>
+      <Part geo="cyl" args={[0.02, 0.02, 2.6, 4]} color={P.greyDark} position={[0, 1.4, 0]} outline={false} />
+      <Part geo="rbox" args={[0.32, 0.3, 0.42, 0.05]} color={P.grey} />
+      {[-1, 1].map((sgn) => (
+        <Part key={sgn} geo="box" args={[0.7, 0.02, 0.4]} color="#3a6cff" position={[sgn * 0.56, 0, 0]} outline={false} />
+      ))}
+      <Part geo="cyl" args={[0.13, 0.13, 0.08, 12]} color={P.cream} position={[0, 0.22, 0.12]} rotation={[Math.PI / 3, 0, 0]} outline={false} />
+    </group>
+  );
+}
+
+/** A space viewport window on the back wall (stars + a ringed planet outside). */
+function Viewport({ x, y = 2.7 }: { x: number; y?: number }) {
+  return (
+    <group position={[x, y, -2.16]}>
+      <Part geo="rbox" args={[2.8, 2.0, 0.12, 0.1]} color="#2e356b" />
+      <mesh position={[0, 0, 0.08]}><planeGeometry args={[2.4, 1.6]} /><meshBasicMaterial color="#0d1033" /></mesh>
+      {Array.from({ length: 12 }).map((_, i) => (
+        <Part key={i} geo="octa" args={[0.04, 0]} color="#fff3a0" position={[-1.0 + (i * 0.77) % 2.0, -0.6 + ((i * 1.3) % 3) * 0.5, 0.09]} emissive="#ffe14a" emissiveIntensity={0.9} outline={false} />
+      ))}
+      <group position={[0.5, 0.2, 0.12]}>
+        <Part geo="ico" args={[0.36, 1]} color="#b48cff" outline={false} />
+        <Part geo="torus" args={[0.56, 0.05, 4, 18]} color="#e8d9a0" rotation={[Math.PI / 2.4, 0, 0.3]} outline={false} />
+      </group>
+    </group>
+  );
+}
+
+/** A low visitor bench. */
+function MuseumBench({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <Part geo="rbox" args={[1.3, 0.12, 0.5, 0.05]} color={P.lavender} position={[0, 0.4, 0]} />
+      {[-0.5, 0.5].map((dx) => (
+        <Part key={dx} geo="box" args={[0.12, 0.4, 0.4]} color={P.greyDark} position={[dx, 0.2, 0]} outline={false} />
+      ))}
+    </group>
+  );
+}
+
 /* ================================================================== SPACE MUSEUM */
 
 export function Museum() {
@@ -78,21 +188,45 @@ export function Museum() {
         <planeGeometry args={[13, 7]} />
         <meshToonMaterial color="#3a4178" />
       </mesh>
+      {/* glowing inlay ring in the floor centre */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0.2]}>
+        <ringGeometry args={[2.1, 2.35, 40]} />
+        <meshBasicMaterial color="#6b73c8" transparent opacity={0.8} />
+      </mesh>
+      {/* side walls to enclose the hall */}
+      <Part geo="box" args={[0.4, 7, 14]} color="#1b2048" position={[-10, 3.5, -1]} outline={false} />
+      <Part geo="box" args={[0.4, 7, 14]} color="#1b2048" position={[10, 3.5, -1]} outline={false} />
       {/* back wall + sign */}
       <Part geo="box" args={[26, 7, 0.4]} color="#20254f" position={[0, 3.5, -2.4]} outline={false} />
-      <group position={[0, 4.6, -2.1]}>
+      <group position={[0, 4.9, -2.1]}>
         <Part geo="box" args={[6.4, 1.1, 0.1]} color={P.lavender} />
         <mesh position={[0, 0, 0.07]}><planeGeometry args={[6, 0.8]} /><meshBasicMaterial map={signTexture('SPACE MUSEUM', { bg: P.lavender, fg: '#2a2d55' })} /></mesh>
       </group>
+      {/* pennant banners strung along the top */}
+      {Array.from({ length: 18 }).map((_, i) => (
+        <Part key={'p' + i} geo="cone" args={[0.12, 0.3, 4]} color={i % 2 ? P.pine : P.coral} position={[-8.5 + i, 6.3, -2.0]} rotation={[Math.PI, 0, 0]} outline={false} />
+      ))}
       {/* stars on the wall */}
       {Array.from({ length: 26 }).map((_, i) => (
         <Part key={i} geo="octa" args={[0.06 + (i % 3) * 0.03, 0]} color="#fff3a0" position={[-11 + (i * 0.9) % 22, 1 + ((i * 1.7) % 5), -2.2]} emissive="#ffe14a" emissiveIntensity={0.7} outline={false} />
       ))}
-      {/* planet exhibits */}
+      {/* viewports onto space */}
+      <Viewport x={-7} />
+      <Viewport x={7} />
+      {/* hanging exhibits */}
+      <Mobile position={[-6.4, 5.4, -1.2]} />
+      <Satellite position={[6.2, 5.0, -1.3]} />
+      {/* planet exhibits, each under a spotlight + roped off */}
+      <SpotBeam x={-4.5} /><SpotBeam x={-2.2} /><SpotBeam x={0} /><SpotBeam x={2.2} />
       <PlanetModel x={-4.5} color="#7cc4ff" s={1.1} label="MEOW" />
       <PlanetModel x={-2.2} color={P.coral} s={0.9} label="WOOF" />
       <PlanetModel x={0} color="#b48cff" ring s={1.0} label="CHIRP" />
       <PlanetModel x={2.2} color={P.pine} s={1.15} label="PINEAPPLE" />
+      {[-5.1, -3.3, -1.1, 1.1, 3.1].map((x) => <Stanchion key={x} x={x} z={-0.5} />)}
+      {/* a model rocket on the left, benches for visitors */}
+      <RocketExhibit x={-7.6} />
+      <MuseumBench x={-6.6} z={2.4} />
+      <MuseumBench x={6.6} z={2.4} />
       {/* the portal to Planet Pineapple, front-right */}
       <group position={[4.4, 0, -0.6]}><Portal amount={portal} /></group>
     </group>
@@ -106,6 +240,78 @@ function PineHill({ x, z, s }: { x: number; z: number; s: number }) {
     <group position={[x, 0, z]}>
       <Part geo="ico" args={[s, 1]} color="#e8b53f" position={[0, s * 0.3, 0]} scale={[1.4, 0.6, 1.4]} />
       <group position={[0, s * 0.5, 0]} scale={s * 0.8}><Pineapple s={0.8} /></group>
+    </group>
+  );
+}
+
+/** A palm tree with a pineapple-textured trunk and a leafy crown. */
+function PinePalm({ x, z, s = 1 }: { x: number; z: number; s?: number }) {
+  return (
+    <group position={[x, 0, z]} scale={s}>
+      {[0, 1, 2].map((i) => (
+        <Part key={i} geo="cyl" args={[0.2 - i * 0.025, 0.22 - i * 0.025, 0.85, 8]} color={i % 2 ? P.pineDark : P.pine} map={pineappleTexture()} position={[0, 0.45 + i * 0.78, 0]} />
+      ))}
+      <group position={[0, 2.6, 0]}>
+        {Array.from({ length: 7 }).map((_, i) => {
+          const a = (i / 7) * Math.PI * 2;
+          return <Part key={i} geo="cone" args={[0.18, 1.1, 4]} color={i % 2 ? P.pineLeaf : P.green} position={[Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4]} rotation={[Math.cos(a) * 0.6, -a, 1.0 + Math.sin(a) * 0.3]} outline={false} />;
+        })}
+      </group>
+      <group position={[0.12, 2.35, 0.1]}><Pineapple s={0.38} /></group>
+    </group>
+  );
+}
+
+/** A floating island carrying pineapples (gently bobs). */
+function FloatIsland({ position, s = 1 }: { position: [number, number, number]; s?: number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) g.current.position.y = position[1] + Math.sin(clock.elapsedTime * 1.1 + position[0]) * 0.25; });
+  return (
+    <group ref={g} position={position} scale={s}>
+      <Part geo="cone" args={[1.0, 1.2, 8]} color="#c98a4a" position={[0, -0.6, 0]} rotation={[Math.PI, 0, 0]} outline={false} />
+      <Part geo="cyl" args={[1.0, 0.9, 0.4, 10]} color={P.green} position={[0, 0, 0]} />
+      <group position={[0, 0.35, 0]}><Pineapple s={0.65} /></group>
+      <group position={[0.5, 0.3, 0.2]}><Pineapple s={0.42} /></group>
+      <group position={[-0.45, 0.3, -0.2]}><Pineapple s={0.48} /></group>
+    </group>
+  );
+}
+
+/** A pineapple moon in the sky. */
+function PineMoon({ position, s = 1 }: { position: [number, number, number]; s?: number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) g.current.rotation.y = clock.elapsedTime * 0.2; });
+  return (
+    <group ref={g} position={position} scale={s}>
+      <Part geo="ico" args={[0.8, 1]} color={P.pine} map={pineappleTexture()} emissive="#ffb000" emissiveIntensity={0.3} outline={false} />
+      <group position={[0, 0.9, 0]}><Crown s={1.2} /></group>
+    </group>
+  );
+}
+
+/** A pineapple-tinted cloud that drifts. */
+function PineCloud({ position, s = 1 }: { position: [number, number, number]; s?: number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) g.current.position.x = position[0] + Math.sin(clock.elapsedTime * 0.25 + position[2]) * 0.7; });
+  const puffs: [number, number, number, number][] = [[-0.6, 0, 0, 0.5], [0, 0.15, 0, 0.66], [0.6, 0, 0, 0.5], [0.25, -0.1, 0.2, 0.4]];
+  return (
+    <group ref={g} position={position} scale={s}>
+      {puffs.map(([x, y, z, r], i) => <Part key={i} geo="ico" args={[r, 0]} color="#fff0b8" position={[x, y, z]} outline={false} />)}
+    </group>
+  );
+}
+
+/** A distant pineapple temple landmark. */
+function PineTemple({ x, z, s = 1 }: { x: number; z: number; s?: number }) {
+  return (
+    <group position={[x, 0, z]} scale={s}>
+      <Part geo="box" args={[3, 2.2, 2]} color="#e0a838" position={[0, 1.1, 0]} />
+      <Part geo="box" args={[3.4, 0.3, 2.4]} color={P.pineDark} position={[0, 2.3, 0]} outline={false} />
+      <Part geo="box" args={[2, 1.2, 1.4]} color="#e8b53f" position={[0, 2.9, 0]} />
+      <group position={[0, 4.1, 0]}><Pineapple s={1.4} /></group>
+      {[-1.2, -0.4, 0.4, 1.2].map((cx) => (
+        <Part key={cx} geo="cyl" args={[0.16, 0.16, 2, 8]} color={P.cream} position={[cx, 1.0, 1.05]} outline={false} />
+      ))}
     </group>
   );
 }
@@ -124,19 +330,43 @@ export function PlanetPineapple() {
         <planeGeometry args={[80, 80]} />
         <meshToonMaterial color="#ffcf3f" />
       </mesh>
+      {/* a distant pineapple temple on the horizon */}
+      <PineTemple x={0} z={-9} s={1.3} />
       {/* rolling pineapple hills in the back */}
       <PineHill x={-8} z={-3} s={2.2} />
       <PineHill x={8.5} z={-3.5} s={2.6} />
       <PineHill x={-4} z={-4.5} s={1.6} />
       <PineHill x={4.5} z={-5} s={1.8} />
+      {/* palm trees framing the field */}
+      <PinePalm x={-6.6} z={1.6} s={1.1} />
+      <PinePalm x={6.6} z={1.6} s={1.15} />
+      <PinePalm x={-9} z={-1} s={0.95} />
+      <PinePalm x={9} z={-1} s={1.0} />
       {/* a pineapple sun */}
       <group position={[0, 8.5, -8]}>
         <Part geo="ico" args={[1.6, 1]} color={P.pine} map={pineappleTexture()} emissive="#ffb000" emissiveIntensity={0.5} />
         <group position={[0, 1.7, 0]}><Crown s={2.2} /></group>
       </group>
+      {/* pineapple moons + floating islands + clouds in the sky */}
+      <PineMoon position={[-9, 7, -9]} s={1.0} />
+      <PineMoon position={[8.5, 8.2, -10]} s={0.75} />
+      <FloatIsland position={[-7.5, 5.2, -4]} s={0.9} />
+      <FloatIsland position={[7.5, 6.0, -5]} s={1.05} />
+      <FloatIsland position={[0, 7.6, -7]} s={0.8} />
+      <PineCloud position={[-5, 6.5, -6]} s={1.0} />
+      <PineCloud position={[4.5, 7.2, -7]} s={1.2} />
+      <PineCloud position={[1, 5.6, -5]} s={0.8} />
+      {/* floating sparkles */}
+      {Array.from({ length: 14 }).map((_, i) => (
+        <Part key={'sp' + i} geo="octa" args={[0.07, 0]} color="#fff3a0" position={[(((i * 89) % 26) - 13) * 0.5, 2.5 + ((i * 41) % 5), -3 - ((i * 7) % 4)]} emissive="#ffe14a" emissiveIntensity={0.9} outline={false} />
+      ))}
       {/* scattered pineapples everywhere */}
       {scatter.map((p, i) => (
         <Pineapple key={i} s={p.s} position={[p.x, 0, p.z]} bob />
+      ))}
+      {/* a pineapple-brick path leading to the home portal */}
+      {Array.from({ length: 9 }).map((_, i) => (
+        <Part key={'pth' + i} geo="rbox" args={[0.9, 0.06, 0.6, 0.04]} color={i % 2 ? P.pineDark : "#e8b53f"} position={[3.4 - i * 1.05, 0.03, 1.2 - i * 0.08]} outline={false} />
       ))}
       {/* pineapple arches */}
       {[-5.5, 5.5].map((x, i) => (

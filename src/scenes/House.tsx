@@ -120,13 +120,24 @@ function TvUnit() {
   return (
     <group>
       <Part geo="rbox" args={[1.7, 0.5, 0.5, 0.06]} color={P.woodDark} position={[0, 0.25, 0]} />
-      <Part geo="box" args={[1.5, 0.9, 0.1]} color="#2a2633" position={[0, 1.1, -0.02]} />
-      <Part geo="box" args={[1.34, 0.74, 0.02]} color="#7cc4ff" position={[0, 1.1, 0.05]} outline={false} emissive="#7cc4ff" emissiveIntensity={0.35} />
+      {/* pineapple-yellow TV frame */}
+      <Part geo="rbox" args={[1.64, 1.04, 0.12, 0.06]} color={P.pine} map={pineappleTexture()} position={[0, 1.1, -0.03]} />
+      <Part geo="box" args={[1.5, 0.9, 0.1]} color="#2a2633" position={[0, 1.1, 0.0]} />
+      <Part geo="box" args={[1.34, 0.74, 0.02]} color="#7cc4ff" position={[0, 1.1, 0.06]} outline={false} emissive="#7cc4ff" emissiveIntensity={0.35} />
       {/* a tiny pineapple on screen */}
-      <group position={[0, 1.02, 0.07]} scale={0.5}>
+      <group position={[0, 1.02, 0.08]} scale={0.5}>
         <Part geo="ico" args={[0.18, 0]} color={P.pine} map={pineappleTexture()} scale={[1, 1.3, 1]} position={[0, 0.1, 0]} outline={false} />
         <group position={[0, 0.4, 0]} scale={0.7}><Crown s={0.6} /></group>
       </group>
+      {/* a pineapple crown perched on top of the set */}
+      <group position={[0, 1.66, 0]} scale={0.8}><Crown s={1.1} /></group>
+      {/* bunny-ear antennae tipped with mini pineapples */}
+      {[-1, 1].map((sgn) => (
+        <group key={sgn}>
+          <Part geo="cyl" args={[0.015, 0.015, 0.5, 4]} color={P.greyDark} position={[sgn * 0.3, 1.8, 0]} rotation={[0, 0, sgn * 0.5]} outline={false} />
+          <group position={[sgn * 0.52, 2.0, 0]} scale={0.2}><Pineapple s={0.5} /></group>
+        </group>
+      ))}
     </group>
   );
 }
@@ -255,6 +266,97 @@ function MysteriousDoor() {
 
 /* ================================================================== LIVING ROOM */
 
+/* ------------------------------------------------------------------ pineapple decor */
+
+/** A cat bed shaped like a pineapple (bowl base + leafy crown headrest). */
+function PineappleBed() {
+  return (
+    <group>
+      <Part geo="cyl" args={[0.62, 0.5, 0.42, 16]} color={P.pine} map={pineappleTexture()} position={[0, 0.21, 0]} />
+      <Part geo="torus" args={[0.5, 0.13, 8, 20]} color="#ffd98a" position={[0, 0.42, 0]} rotation={[Math.PI / 2, 0, 0]} outline={false} />
+      <Part geo="cyl" args={[0.48, 0.48, 0.12, 16]} color={P.cream} position={[0, 0.4, 0]} outline={false} />
+      <group position={[0, 0.5, -0.42]} rotation={[-0.5, 0, 0]}><Crown s={1.7} /></group>
+    </group>
+  );
+}
+
+/** A little round table with a pineapple-textured top. */
+function PineappleTable({ children }: { children?: ReactNode }) {
+  return (
+    <group>
+      <Part geo="cyl" args={[0.6, 0.6, 0.1, 18]} color={P.pine} map={pineappleTexture()} position={[0, 0.56, 0]} />
+      <Part geo="cyl" args={[0.09, 0.11, 0.56, 10]} color={P.woodDark} position={[0, 0.28, 0]} />
+      <Part geo="cyl" args={[0.34, 0.4, 0.06, 14]} color={P.woodDark} position={[0, 0.03, 0]} />
+      {children}
+    </group>
+  );
+}
+
+/** Pineapple-print curtains (valance + two side panels) for a window. */
+function PineCurtains({ w = 1.7 }: { w?: number }) {
+  return (
+    <group>
+      <Part geo="box" args={[w + 0.7, 0.32, 0.1]} color={P.pine} map={pineappleTexture()} position={[0, 0.86, 0.1]} outline={false} />
+      {[-1, 1].map((sgn) => (
+        <Part key={sgn} geo="box" args={[0.38, 1.7, 0.09]} color={P.pineDark} map={pineappleTexture()} position={[sgn * (w / 2 + 0.12), -0.05, 0.07]} outline={false} />
+      ))}
+    </group>
+  );
+}
+
+/** A garland of mini pineapples strung along a wall. */
+function PineGarland({ y, z, n = 12, xw = 9, rot = 0 }: { y: number; z: number; n?: number; xw?: number; rot?: number }) {
+  return (
+    <group>
+      {Array.from({ length: n }).map((_, i) => {
+        const x = -xw / 2 + i * (xw / (n - 1));
+        return <group key={i} position={[x, y + (i % 2) * 0.1, z]} rotation={[0, rot, 0]} scale={0.26}><Pineapple s={0.5} /></group>;
+      })}
+    </group>
+  );
+}
+
+/** Framed pineapple wall art. */
+function PineArt({ position, bg = P.sky }: { position: [number, number, number]; bg?: string }) {
+  return (
+    <group position={position}>
+      <Part geo="box" args={[0.72, 0.9, 0.05]} color={P.cream} />
+      <Part geo="box" args={[0.6, 0.78, 0.02]} color={bg} position={[0, 0, 0.03]} outline={false} />
+      <group position={[0, -0.05, 0.07]} scale={0.6}><Pineapple s={0.6} /></group>
+    </group>
+  );
+}
+
+/** A bowl heaped with pineapples. */
+function PineBowl({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <Part geo="cyl" args={[0.26, 0.17, 0.16, 14]} color={P.cream} position={[0, 0.08, 0]} />
+      <group position={[-0.09, 0.2, 0]} scale={0.4}><Pineapple s={0.5} /></group>
+      <group position={[0.1, 0.2, 0.06]} scale={0.36}><Pineapple s={0.5} /></group>
+      <group position={[0.02, 0.3, -0.05]} scale={0.34}><Pineapple s={0.5} /></group>
+    </group>
+  );
+}
+
+/** A hanging pineapple pendant light (lowers the ceiling for a cozy feel). */
+function PinePendant({ x = 0, z = 0, drop = 0.8 }: { x?: number; z?: number; drop?: number }) {
+  return (
+    <group position={[x, 3.55, z]}>
+      <Part geo="cyl" args={[0.015, 0.015, drop, 4]} color={P.greyDark} position={[0, -drop / 2, 0]} outline={false} />
+      <group position={[0, -drop, 0]} scale={0.5}>
+        <Part geo="ico" args={[0.3, 0]} color={P.pine} map={pineappleTexture()} scale={[1, 1.3, 1]} emissive="#ffcf3f" emissiveIntensity={0.5} />
+        <group position={[0, 0.5, 0]}><Crown s={0.9} /></group>
+      </group>
+    </group>
+  );
+}
+
+/** A flat pineapple-print floor cushion. */
+function PineFloorCushion({ position, rot = 0, c = P.pine }: { position: [number, number, number]; rot?: number; c?: string }) {
+  return <Part geo="rbox" args={[0.6, 0.16, 0.6, 0.1]} color={c} map={pineappleTexture()} position={position} rotation={[0, rot, 0]} outline={false} />;
+}
+
 export function LivingRoom() {
   const townUnlocked = useGame((s) => !!s.progress.flags.townUnlocked);
   return (
@@ -262,6 +364,7 @@ export function LivingRoom() {
       {/* back wall fittings */}
       <group position={[-3.4, 1.55, -3.1]}>
         <Window w={1.7} h={1.4} birds />
+        <PineCurtains w={1.7} />
       </group>
       <Spot label="Birds!" task="window_watch" walk={[-3.2, -1.6]} position={[-3.4, 1.55, -3.0]} hintY={0.3} emote="excited"
         cat="Birds! Breakfast television!" meow="Ekekek!" nar="Those are birds. You are a cat. We have been over this." mood="calm" />
@@ -425,6 +528,53 @@ export function LivingRoom() {
           else { await s.n('It got away. A toy. On wheels. Outran you.', 'defeated'); }
         }}
       />
+
+      {/* ===================== PINEAPPLE EVERYTHING ===================== */}
+      {/* cozy pineapple pendant lights lower the ceiling */}
+      <PinePendant x={-1.4} z={-0.2} drop={0.9} />
+      <PinePendant x={1.6} z={-0.4} drop={0.7} />
+      {/* pineapple garland along the back + side walls */}
+      <PineGarland y={3.25} z={-3.12} n={13} xw={9.6} />
+      <PineGarland y={3.2} z={0.1} n={9} xw={6} rot={Math.PI / 2} />
+      {/* pineapple wall art */}
+      <group position={[4.5, 2.0, -3.13]}><PineArt position={[0, 0, 0]} bg={P.pink} /></group>
+      <group position={[-4.9, 1.9, -0.8]} rotation={[0, Math.PI / 2, 0]}><PineArt position={[0, 0, 0]} bg={P.mint} /></group>
+
+      {/* the cat's PINEAPPLE BED */}
+      <group position={[-4.2, 0, -1.5]}>
+        <PineappleBed />
+      </group>
+      <Hot label="Pineapple Bed" walk={[-3.9, -1.2]} position={[-4.2, 0.45, -1.5]} hintY={0.5}
+        use={async (s) => {
+          s.emote('sleep');
+          await s.cat('My throne. My nest. My pineapple.', '...prrr.', 'sleep');
+          await s.n('A bed shaped like a pineapple. Naturally. Where else would royalty sleep.', 'defeated');
+        }}
+      />
+
+      {/* PINEAPPLE TABLE with an Easter-egg pineapple on top */}
+      <group position={[-0.3, 0, 2.5]}>
+        <PineappleTable>
+          <group position={[0, 0.62, 0]}><Pineapple s={0.5} face bob /></group>
+          <PineBowl position={[0.32, 0.56, 0.08]} />
+        </PineappleTable>
+      </group>
+      <Hot label="Pineapple on the Table" walk={[-0.3, 2.0]} position={[-0.3, 1.0, 2.5]} hintY={0.5}
+        use={async (s) => {
+          s.emote('sparkle');
+          s.sfx('sparkle');
+          await s.cat('My finest pineapple. On its own pedestal. Do not touch.', 'Mrrr!', 'sparkle');
+          await s.n('You gave a single pineapple its own display table. In the living room. …I need a moment.', 'defeated');
+          await s.n('Wait — it has a tiny crown. You gave it a CROWN.', 'shocked');
+        }}
+      />
+
+      {/* pineapple floor cushions around the rug */}
+      <PineFloorCushion position={[-1.1, 0.1, -0.5]} rot={0.3} />
+      <PineFloorCushion position={[1.3, 0.1, -0.7]} rot={-0.4} c={P.pink} />
+      <PineFloorCushion position={[1.0, 0.1, 0.9]} rot={0.6} />
+      {/* a pineapple doormat at the front door */}
+      <Part geo="rbox" args={[1.0, 0.03, 0.62, 0.06]} color={P.pine} map={pineappleTexture()} position={[-4.7, 0.02, 0.6]} rotation={[0, Math.PI / 2, 0]} outline={false} />
     </RoomShell>
   );
 }
