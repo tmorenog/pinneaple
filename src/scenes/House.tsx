@@ -735,6 +735,32 @@ export function LivingRoom() {
 
       {/* a pineapple doormat at the front door */}
       <Part geo="rbox" args={[0.8, 0.03, 0.5, 0.06]} color={P.pine} map={pineappleTexture()} position={[-2.5, 0.02, 0.6]} rotation={[0, Math.PI / 2, 0]} outline={false} />
+
+      {/* ===================== EVEN MORE PINEAPPLE STUFF ===================== */}
+      {/* hanging pineapple ornaments from the ceiling */}
+      {([[0.95, 0.9, 2.0], [-0.1, 1.5, 1.95], [1.7, -0.7, 2.05]] as [number, number, number][]).map(([hx, hz, hy], i) => (
+        <group key={`hang${i}`} position={[hx, 0, hz]}>
+          <Part geo="cyl" args={[0.01, 0.01, 0.5, 4]} color={P.ink} position={[0, hy + 0.3, 0]} outline={false} />
+          <group position={[0, hy, 0]}><Pineapple s={0.3} bob face /></group>
+        </group>
+      ))}
+      {/* extra floor pineapples tucked into the sparse spots */}
+      <group position={[0.5, 0.16, -1.65]}><Pineapple s={0.36} bob face /></group>
+      <group position={[1.0, 0.18, 1.6]}><Pineapple s={0.4} bob face /></group>
+      <group position={[-0.1, 0.14, -1.0]}><Pineapple s={0.3} bob face /></group>
+      {/* another little stack and a bowl to round it out */}
+      <PineStack position={[0.35, 0, 1.75]} s={0.46} />
+      <PineBowl position={[2.05, 0, 1.15]} />
+      {/* more cat-pineapple plushies */}
+      <PineCatPlush position={[1.5, 0, -1.2]} rot={0.8} s={0.72} />
+      <PineCatPlush position={[0.35, 0, -0.5]} rot={-0.6} s={0.7} />
+      {/* more tropical sips dotted around */}
+      <TropicalSip position={[1.9, 0.1, -1.15]} c="#ff7f9a" />
+      <TropicalSip position={[-0.35, 0.1, 1.5]} c="#9ad17a" />
+      {/* a comfy floor cushion by the TV */}
+      <PineFloorCushion position={[1.7, 0.1, 0.9]} rot={0.3} c={P.mint} />
+      {/* one more framed pineapple print on the back wall */}
+      <group position={[0.55, 1.9, -2.42]}><PineArt position={[0, 0, 0]} bg={P.peach} /></group>
     </RoomShell>
   );
 }
