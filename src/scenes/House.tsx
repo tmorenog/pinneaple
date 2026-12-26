@@ -565,16 +565,16 @@ export function LivingRoom() {
         }}
       />
 
-      {/* a warm pineapple lamp lighting the sleep corner */}
-      <PineLamp position={[-0.5, 0, -1.95]} s={0.95} />
+      {/* a warm pineapple lamp, moved to the back-right (clear of the mysterious door) */}
+      <PineLamp position={[1.25, 0, -1.95]} s={0.95} />
 
-      {/* the pineapple CAT TREE, moved to the back-right corner */}
-      <group position={[2.1, 0, -1.55]} rotation={[0, -0.6, 0]}>
+      {/* the pineapple CAT TREE, beside the bed on the left (clear of the kitchen arch) */}
+      <group position={[-0.85, 0, -1.4]} rotation={[0, 0.6, 0]}>
         <PineCatTower />
       </group>
-      <Spot label="The Cat Condo" task="box_sit" walk={[1.55, -1.1]} position={[2.1, 1.4, -1.55]} hintY={0.8} emote="sit"
+      <Spot label="The Cat Condo" task="box_sit" walk={[-1.3, -0.8]} position={[-0.85, 1.4, -1.4]} hintY={0.8} emote="sit"
         cat="Up high, in a pineapple, judging everyone. Perfect." meow="Mrp." nar="You climbed into the pineapple condo. Of course there is a pineapple condo." mood="defeated" />
-      <Spot label="Bat the Dangly Pom" task="lamp_bat" walk={[1.5, -0.9]} position={[1.85, 1.3, -1.3]} hintY={0.3}
+      <Spot label="Bat the Dangly Pom" task="lamp_bat" walk={[-1.2, -0.7]} position={[-0.6, 1.3, -1.15]} hintY={0.3}
         cat="Dangly. DANGLY. I have no choice." meow="Bap bap!" nar="Bat, bat, bat. You have made an enemy of a small fluffy ball." mood="calm" />
 
       {/* ===================== LEFT WALL (sunny lounge nook) ===================== */}
@@ -671,15 +671,15 @@ export function LivingRoom() {
       <Spot label="Crystal Pineapple" task="vase_push" walk={[-0.2, 1.2]} position={[-0.22, 1.0, 1.8]} hintY={0.4}
         cat="It is too close to the middle. Let me fix that." meow="...paw." nar="Do not. Do not push the— *CRASH* —the crystal pineapple. Every single time." mood="furious" sfx="crash" />
 
-      {/* the pineapple toys, ALL LINED UP in a single row against the left wall */}
-      <group position={[-2.5, 0.18, -1.3]}>
+      {/* the pineapple toys, ALL LINED UP in a single row against the left wall (below the bed) */}
+      <group position={[-2.5, 0.18, -0.9]}>
         <Pineapple s={0.42} bob face />
       </group>
-      <Spot label="Pineapple Toy" task="toy_play" walk={[-1.95, -1.2]} position={[-2.5, 0.3, -1.3]} hintY={0.5} emote="happy"
+      <Spot label="Pineapple Toy" task="toy_play" walk={[-1.95, -0.9]} position={[-2.5, 0.3, -0.9]} hintY={0.5} emote="happy"
         cat="My best friend. My squeaky soulmate." meow="Squeak!" nar="You have bitten that toy 400 times. It has stopped squeaking back." mood="calm" item="toy" />
       {/* a mini pineapple toy continuing the line */}
-      <group position={[-2.52, 0.16, -0.85]}><Pineapple s={0.34} bob face /></group>
-      <Spot label="Chase the Toy!" task="toy_chase" walk={[-1.95, -0.4]} position={[-2.5, 0.3, -0.4]} hintY={0.8}
+      <group position={[-2.52, 0.16, -0.45]}><Pineapple s={0.34} bob face /></group>
+      <Spot label="Chase the Toy!" task="toy_chase" walk={[-1.95, 0.0]} position={[-2.5, 0.3, 0.0]} hintY={0.8}
         use={async (s) => {
           await s.cat('It has WHEELS. The hunt is ON.', 'Mrrow!', 'zoomies');
           const ok = await s.minigame('toyChase', 3, 12);
@@ -688,7 +688,7 @@ export function LivingRoom() {
         }}
       />
       {/* a cat-pineapple plushie at the end of the line */}
-      <PineCatPlush position={[-2.5, 0, 0.05]} rot={1.3} s={0.85} />
+      <PineCatPlush position={[-2.5, 0, 0.45]} rot={1.3} s={0.85} />
 
       {/* a pineapple remote on the floor in front of the TV */}
       <Spot label="Pineapple Remote" task="remote_sit" walk={[1.5, 0.4]} position={[1.85, 0.06, 0.4]} hintY={0.2} emote="sit"

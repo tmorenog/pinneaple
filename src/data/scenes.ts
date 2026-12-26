@@ -6,7 +6,7 @@ import type { MusicMood } from '../engine/audio';
 type Spawn = [number, number, number?];
 
 export const SPAWNS: Record<SceneId, Record<string, Spawn>> = {
-  living: { default: [-1.1, -1.0, 0], kitchen: [2.1, -0.5, -Math.PI / 2], bedroom: [1.95, -1.4, 0], town: [-2.1, 0.6, Math.PI / 2], paradise: [-0.1, -1.3, 0] },
+  living: { default: [0.3, -0.2, 0], kitchen: [2.1, -0.5, -Math.PI / 2], bedroom: [1.95, -1.4, 0], town: [-2.1, 0.6, Math.PI / 2], paradise: [-0.1, -1.3, 0] },
   kitchen: { default: [-4.2, 0.4, Math.PI / 2], living: [-4.2, 0.4, Math.PI / 2] },
   bedroom: { default: [-4.2, 0.6, Math.PI / 2], living: [-4.2, 0.6, Math.PI / 2], bathroom: [4.2, 0.6, -Math.PI / 2] },
   bathroom: { default: [-4.2, 0.6, Math.PI / 2], bedroom: [-4.2, 0.6, Math.PI / 2] },
