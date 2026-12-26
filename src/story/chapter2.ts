@@ -69,11 +69,16 @@ async function luckyScene(s: ScriptAPI) {
   await s.act('*licks their pineapple hat*', 'groom');
   await s.n('Maybe not…', 'defeated');
   s.stage('crow', false);
+  // head home for the night before the big museum trip
+  await s.goto('living', 'town');
+  await s.wait(300);
+  await s.n('You went home for the night. Tomorrow: the museum. What could possibly go wrong.', 'defeated');
 }
 
 /* ------------------------------------------------------------------ Scene 3: The Picnic Basket */
 
 async function picnicScene(s: ScriptAPI) {
+  await s.goto('town', 'living');
   s.objective('Head to the space museum');
   await s.n('The next morning — Tuesday — the human walked you toward the space museum.', 'calm');
   s.stage('picnic', true);

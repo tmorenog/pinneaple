@@ -293,6 +293,40 @@ function LampPost({ position }: { position: [number, number, number] }) {
   );
 }
 
+/** A rolling pineapple-parade float (cart + stacked pineapples + flags + bunting). */
+function ParadeFloat({ position, s = 1, flip = false }: { position: [number, number, number]; s?: number; flip?: boolean }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) g.current.position.y = position[1] + Math.sin(clock.elapsedTime * 2 + position[0]) * 0.015; });
+  return (
+    <group ref={g} position={position} scale={s} rotation={[0, flip ? Math.PI : 0, 0]}>
+      {/* wheels */}
+      {[-0.6, 0.6].map((x) => (
+        <group key={x} position={[x, 0.22, 0.5]}>
+          <Part geo="cyl" args={[0.22, 0.22, 0.12, 12]} color={P.ink} rotation={[Math.PI / 2, 0, 0]} />
+          <Part geo="cyl" args={[0.08, 0.08, 0.14, 8]} color={P.pine} rotation={[Math.PI / 2, 0, 0]} outline={false} />
+        </group>
+      ))}
+      {[-0.6, 0.6].map((x) => (
+        <Part key={'b' + x} geo="cyl" args={[0.22, 0.22, 0.12, 12]} color={P.ink} position={[x, 0.22, -0.5]} rotation={[Math.PI / 2, 0, 0]} />
+      ))}
+      {/* platform */}
+      <Part geo="rbox" args={[1.9, 0.18, 1.3, 0.05]} color={P.coral} position={[0, 0.5, 0]} />
+      <Part geo="box" args={[2.0, 0.08, 1.4]} color={P.pine} position={[0, 0.62, 0]} outline={false} />
+      {/* skirt bunting */}
+      {Array.from({ length: 10 }).map((_, i) => (
+        <Part key={i} geo="cone" args={[0.07, 0.16, 4]} color={i % 2 ? P.pine : P.cream} position={[-0.9 + i * 0.2, 0.4, 0.66]} rotation={[Math.PI, 0, 0]} outline={false} />
+      ))}
+      {/* a big crowned pineapple centerpiece + two small ones */}
+      <group position={[0, 0.7, 0]}><Pineapple s={1.5} /></group>
+      <group position={[-0.7, 0.7, 0.2]}><Pineapple s={0.7} /></group>
+      <group position={[0.7, 0.7, 0.2]}><Pineapple s={0.7} /></group>
+      {/* flag pole */}
+      <Part geo="cyl" args={[0.03, 0.03, 1.4, 6]} color={P.woodDark} position={[0.85, 1.3, -0.3]} />
+      <Part geo="box" args={[0.4, 0.26, 0.02]} color={P.pineDark} position={[1.05, 1.8, -0.3]} outline={false} />
+    </group>
+  );
+}
+
 /** Zebra crossing on the road. */
 function Crosswalk({ x = 0 }: { x?: number }) {
   return (
@@ -349,6 +383,9 @@ export function Town() {
         <Part key={i} geo="box" args={[0.7, 0.01, 0.12]} color={P.cream} position={[-9 + i * 1.5, 0.02, 3.0]} outline={false} />
       ))}
       <Crosswalk x={-1} />
+      {/* a pineapple-parade float rolling down the street */}
+      <ParadeFloat position={[-4.5, 0.2, 3.1]} s={1.05} />
+      <ParadeFloat position={[3.2, 0.2, 3.1]} s={0.9} flip />
 
       {/* ---- buildings (varied heights) ---- */}
       <Building x={-6.5} color={P.coral} roof="#c85a48" name="MEOW MART" h={2.5} />
@@ -398,7 +435,7 @@ export function Town() {
       <group position={[7.6, 0, 0.8]}>
         <Part geo="cyl" args={[0.06, 0.06, 2.2, 6]} color={P.woodDark} position={[0, 1.1, 0]} />
         <group position={[0.2, 1.8, 0]} rotation={[0, 0, -0.05]}>
-          <mesh><planeGeometry args={[1.4, 0.4]} /><meshBasicMaterial map={signTexture('FESTIVAL →', { bg: P.pine, fg: P.ink, border: P.pineDark })} side={THREE.DoubleSide} /></mesh>
+          <mesh><planeGeometry args={[1.6, 0.4]} /><meshBasicMaterial map={signTexture('PARADE →', { bg: P.pine, fg: P.ink, border: P.pineDark })} side={THREE.DoubleSide} /></mesh>
         </group>
       </group>
 

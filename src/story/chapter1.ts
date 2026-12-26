@@ -99,15 +99,34 @@ async function townScene(s: ScriptAPI) {
   await s.act('*REACTS EXCITEDLY, tail going like a helicopter*', 'zoomies');
   await s.say('narrator', '*sighs.*', { action: true, mood: 'defeated' });
   await s.say('lucky', 'You like it? Now my owner forces me to wear a stupid pineapple tie!', { mood: 'calm' });
+  // Lucky mentions the pineapple parade
+  await s.say('lucky', 'Oh! Have you heard about the pineapple parade in tow-', { mood: 'calm' });
+  const parade = await s.choose([
+    { text: 'SEE YOU THERE!', sub: '(an eager meow)' },
+    { text: 'TELL ME MORE', sub: '(a curious meow)' },
+  ]);
+  if (parade === 0) {
+    await s.cat('SEE YOU THERE!', 'MRROW!', 'excited');
+    await s.say('lucky', 'HAHA! Amazing! See you there!', { mood: 'calm' });
+  } else {
+    await s.cat('TELL ME MORE!', 'Mrow?!', 'sparkle');
+    await s.n('TELL ME LESS.', 'furious', true);
+    await s.say('lucky', '…it’s tomorrow, at the festival! You’ll love it!', { mood: 'calm' });
+  }
   s.shot(null);
   s.flag('metLucky');
+  // head home for the night
+  await s.goto('living', 'town');
+  await s.wait(300);
+  await s.n('You went home for the night, dreaming of exactly one fruit. I will let you guess which.', 'defeated');
 }
 
 /* ------------------------------------------------------------------ the festival */
 
 async function festivalScene(s: ScriptAPI) {
+  s.objective('The next day — the pineapple parade!');
+  await s.n('The next day. The pineapple parade — which is, naturally, also a festival. Of course it is.', 'defeated');
   await s.goto('festival', 'town');
-  s.objective('Find the Fruit Outfit Contest');
   await s.wait(400);
   s.sfx('cheer');
   await s.n('A whole festival. Stalls, booths, bunting, and cats in fruit costumes. The town has fully committed to the bit.', 'defeated');
