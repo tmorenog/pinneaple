@@ -218,9 +218,18 @@ export function World() {
       shadows={quality === 'high'}
       dpr={quality === 'high' ? [1, 2] : 1}
       camera={{ position: [0, 8, 12], fov: 34, near: 0.1, far: 200 }}
-      gl={{ antialias: true }}
+      gl={{ antialias: true, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
       style={{ background: sky }}
       onPointerMissed={() => useGame.setState({ hover: null })}
+      onCreated={({ gl }) => {
+        // iOS can drop the WebGL context under memory pressure; progress is saved at every
+        // beat, so the simplest reliable recovery is a reload (it resumes from the save).
+        gl.domElement.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          game().save();
+          setTimeout(() => location.reload(), 400);
+        });
+      }}
     >
       <color attach="background" args={[sky]} />
       <fog attach="fog" args={[sky, 30, 70]} />

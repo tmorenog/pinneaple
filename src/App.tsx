@@ -11,7 +11,11 @@ import { intro, resumeAdventure, beginAdventure } from './story/chapter1';
 import { TASKS, TASK_TOTAL } from './data/tasks';
 import { ITEMS } from './data/items';
 import { SCENES, SPAWNS } from './data/scenes';
+import { Boundary, NoWebGL } from './ui/Boundary';
 import type { Beat, Screen, Speaker } from './engine/types';
+
+/** Forgiving WebGL options so a context is more likely to be granted on mobile Safari. */
+const GL_OPTS = { antialias: true, failIfMajorPerformanceCaveat: false, powerPreference: 'default' as const };
 
 /* ================================================================== helpers */
 
@@ -35,7 +39,7 @@ function setScreen(s: Screen) { game().setScreen(s); }
 function HeroCat() {
   const x = useMemo<Xform>(() => ({ x: 0, y: 0, z: 0, rot: 0.4 }), []);
   return (
-    <Canvas camera={{ position: [1.0, 1.4, 4.4], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0.55, 0)} dpr={[1, 1.6]} gl={{ antialias: true }}>
+    <Canvas camera={{ position: [1.0, 1.4, 4.4], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0.55, 0)} dpr={[1, 1.6]} gl={GL_OPTS}>
       <hemisphereLight args={['#fff6e0', '#c9a8d8', 1.4]} />
       <directionalLight position={[3, 6, 4]} intensity={2.1} />
       <KittyCat xform={x} coat={KCOATS.pineCat} emote="happy" hat collar bow boots scale={2.4} />
@@ -61,7 +65,7 @@ function MainMenu() {
 
   return (
     <div className="screen menu-bg">
-      <div className="hero-canvas"><HeroCat /></div>
+      <div className="hero-canvas"><Boundary fallback={null}><HeroCat /></Boundary></div>
       <div className="logo">
         <h1 className="title-font">PINEAPPLE CAT<br /><span className="l2">PINEAPPLE HAT</span></h1>
         <div className="sub">A silly story about a cat, a hat, and a problem.</div>
@@ -468,7 +472,7 @@ function Game() {
   const interactive = !busy && !line;
   return (
     <div className="fill">
-      <World />
+      <Boundary fallback={<NoWebGL />}><World /></Boundary>
       <ConfettiLayer />
       <div className="hud">
         <div className="hud-top-left">
@@ -501,7 +505,7 @@ function Game() {
 function StatueCanvas() {
   const x = useMemo<Xform>(() => ({ x: 0, y: 0, z: 0, rot: 0.2 }), []);
   return (
-    <Canvas camera={{ position: [0.7, 1.0, 3.6], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0.5, 0)} dpr={[1, 1.6]} style={{ height: 200 }}>
+    <Canvas camera={{ position: [0.7, 1.0, 3.6], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0.5, 0)} dpr={[1, 1.6]} gl={GL_OPTS} style={{ height: 200 }}>
       <hemisphereLight args={['#fff6e0', '#c9a8d8', 1.5]} />
       <directionalLight position={[2, 6, 4]} intensity={2.2} />
       <KittyCat xform={x} coat={KCOATS.pineCat} emote="proud" hat collar bow boots scale={2.2} />
@@ -518,7 +522,7 @@ function Complete() {
       <div className="panel museum">
         <h2>Chapter 1 Complete!</h2>
         <p style={{ marginTop: -8, fontWeight: 600 }}>“The Pineapple Problem”</p>
-        <StatueCanvas />
+        <Boundary fallback={null}><StatueCanvas /></Boundary>
         <div className="plinth" />
         <p>You are now a museum exhibit: <b>“The One Who Loved It Most.”</b> The plaque says this is only Chapter 1 of&nbsp;???.</p>
         <div className="stat-row">
