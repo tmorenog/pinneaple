@@ -4,6 +4,11 @@
 // message instead of a blank screen.
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
+/** iPad / iPhone / Android (incl. iPadOS, which reports a desktop UA but has touch points). */
+export const isMobile =
+  typeof navigator !== 'undefined' &&
+  ((navigator.maxTouchPoints || 0) > 1 || /Mobi|Android|iP(hone|ad|od)/.test(navigator.userAgent));
+
 /** True if this browser can actually create a WebGL context right now. */
 export function hasWebGL(): boolean {
   try {

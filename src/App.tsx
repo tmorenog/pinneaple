@@ -11,7 +11,7 @@ import { intro, resumeAdventure, beginAdventure } from './story/chapter1';
 import { TASKS, TASK_TOTAL } from './data/tasks';
 import { ITEMS } from './data/items';
 import { SCENES, SPAWNS } from './data/scenes';
-import { Boundary, NoWebGL } from './ui/Boundary';
+import { Boundary, NoWebGL, isMobile } from './ui/Boundary';
 import type { Beat, Screen, Speaker } from './engine/types';
 
 /** Forgiving WebGL options so a context is more likely to be granted on mobile Safari. */
@@ -47,6 +47,17 @@ function HeroCat() {
   );
 }
 
+/** A no-WebGL stand-in for the decorative cat (used on mobile to save the one
+ *  graphics context iOS grants a tab for the actual game). */
+function StaticCat({ big }: { big?: boolean }) {
+  return (
+    <div className={`static-cat ${big ? 'big' : ''}`} aria-hidden>
+      <div className="sc-cat">🐱</div>
+      <div className="sc-hat">🍍</div>
+    </div>
+  );
+}
+
 /* ================================================================== main menu */
 
 function MainMenu() {
@@ -65,7 +76,7 @@ function MainMenu() {
 
   return (
     <div className="screen menu-bg">
-      <div className="hero-canvas"><Boundary fallback={null}><HeroCat /></Boundary></div>
+      <div className="hero-canvas">{isMobile ? <StaticCat big /> : <Boundary fallback={null}><HeroCat /></Boundary>}</div>
       <div className="logo">
         <h1 className="title-font">PINEAPPLE CAT<br /><span className="l2">PINEAPPLE HAT</span></h1>
         <div className="sub">A silly story about a cat, a hat, and a problem.</div>
@@ -522,7 +533,7 @@ function Complete() {
       <div className="panel museum">
         <h2>Chapter 1 Complete!</h2>
         <p style={{ marginTop: -8, fontWeight: 600 }}>“The Pineapple Problem”</p>
-        <Boundary fallback={null}><StatueCanvas /></Boundary>
+        {isMobile ? <StaticCat /> : <Boundary fallback={null}><StatueCanvas /></Boundary>}
         <div className="plinth" />
         <p>You are now a museum exhibit: <b>“The One Who Loved It Most.”</b> The plaque says this is only Chapter 1 of&nbsp;???.</p>
         <div className="stat-row">

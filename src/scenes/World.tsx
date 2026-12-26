@@ -1,7 +1,8 @@
 // The 3D stage: camera, lights, the player cat, click-to-walk and the current location.
 import * as THREE from 'three';
-import { Suspense, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { isMobile } from '../ui/Boundary';
 import { useGame, game, catXform } from '../store/game';
 import { SCENES, SHOTS } from '../data/scenes';
 import { KittyCat, KCOATS } from '../characters/KittyCat';
@@ -196,6 +197,24 @@ function Lights({ scene }: { scene: SceneId }) {
   );
 }
 
+/** iOS Safari releases WebGL contexts lazily; force-free ours the instant the canvas unmounts
+ *  so the next screen (or a reload) can get a context. */
+function ContextReaper() {
+  const gl = useThree((s) => s.gl);
+  useEffect(
+    () => () => {
+      try {
+        gl.forceContextLoss();
+        gl.dispose();
+      } catch {
+        /* ignore */
+      }
+    },
+    [gl],
+  );
+  return null;
+}
+
 function SceneSwitch({ scene }: { scene: SceneId }) {
   switch (scene) {
     case 'living': return <LivingRoom />;
@@ -213,10 +232,12 @@ export function World() {
   const scene = useGame((s) => s.progress.scene);
   const quality = useGame((s) => s.settings.quality);
   const sky = SCENES[scene].sky;
+  // on mobile, keep GPU memory small so iOS is less likely to refuse or drop the context
+  const hiQuality = quality === 'high' && !isMobile;
   return (
     <Canvas
-      shadows={quality === 'high'}
-      dpr={quality === 'high' ? [1, 2] : 1}
+      shadows={hiQuality}
+      dpr={isMobile ? 1 : quality === 'high' ? [1, 2] : 1}
       camera={{ position: [0, 8, 12], fov: 34, near: 0.1, far: 200 }}
       gl={{ antialias: true, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
       style={{ background: sky }}
@@ -233,6 +254,7 @@ export function World() {
     >
       <color attach="background" args={[sky]} />
       <fog attach="fog" args={[sky, 30, 70]} />
+      <ContextReaper />
       <Lights scene={scene} />
       <CameraRig />
       <PlayerController />
