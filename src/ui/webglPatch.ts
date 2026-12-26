@@ -45,6 +45,32 @@ export function patchWebGLPrecision() {
       }
     }
 
+    // 4) getParameter(VERSION/VENDOR/RENDERER/SHADING_LANGUAGE_VERSION) can be null — iOS Safari's
+    //    anti-fingerprinting blanks these identity strings, and three.js does glVersion.indexOf(...)
+    //    on them at startup. Return valid-format fallbacks (only when the real call returns null).
+    if (typeof p.getParameter === 'function') {
+      const origGP = p.getParameter;
+      p.getParameter = function (this: WebGLRenderingContext, pname: number) {
+        const v = origGP.call(this, pname);
+        if (v !== null && v !== undefined) return v;
+        const gl = this;
+        const W2 = (window as unknown as { WebGL2RenderingContext?: new () => object }).WebGL2RenderingContext;
+        const isV2 = !!W2 && this instanceof W2;
+        switch (pname) {
+          case gl.VERSION:
+            return isV2 ? 'WebGL 2.0' : 'WebGL 1.0';
+          case gl.SHADING_LANGUAGE_VERSION:
+            return isV2 ? 'WebGL GLSL ES 3.00' : 'WebGL GLSL ES 1.00';
+          case gl.VENDOR:
+            return 'WebKit';
+          case gl.RENDERER:
+            return 'WebKit WebGL';
+          default:
+            return v;
+        }
+      };
+    }
+
     p.__gspfPatched = true;
   }
 }
