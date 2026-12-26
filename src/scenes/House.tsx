@@ -161,21 +161,22 @@ function MysteriousDoor() {
 function PineappleBed() {
   return (
     <group>
-      {/* soft quilted base pad */}
-      <Part geo="cyl" args={[0.7, 0.72, 0.2, 20]} color="#ffcf52" map={pineappleTexture()} position={[0, 0.1, 0]} />
-      {/* the dome shell (flattened sphere) */}
-      <Part geo="sphere" args={[0.72, 16, 12]} color="#ffd84a" map={pineappleTexture()} position={[0, 0.66, 0]} scale={[1, 0.95, 1]} />
-      {/* deep, dark cosy interior, seen through the opening */}
-      <Part geo="sphere" args={[0.58, 16, 12]} color="#2e1709" position={[0, 0.52, -0.02]} outline={false} />
-      <Part geo="sphere" args={[0.5, 14, 10]} color="#120a04" position={[0, 0.5, -0.1]} outline={false} />
-      {/* the round cave opening (facing front) with a raised quilted rim */}
-      <Part geo="circle" args={[0.44, 28]} color="#140b05" position={[0, 0.5, 0.66]} outline={false} />
-      <Part geo="torus" args={[0.46, 0.12, 12, 28]} color="#ffbf3a" map={pineappleTexture()} position={[0, 0.5, 0.62]} outline={false} />
-      {/* a soft round cushion filling the mouth of the cave */}
-      <Part geo="sphere" args={[0.4, 14, 10]} color={P.pink} position={[0, 0.27, 0.46]} scale={[1, 0.46, 0.9]} outline={false} />
-      <Part geo="sphere" args={[0.3, 12, 8]} color="#ffd1e0" position={[0, 0.33, 0.5]} scale={[1, 0.4, 0.85]} outline={false} />
+      {/* soft quilted base pad (wider, two-tone) */}
+      <Part geo="cyl" args={[0.78, 0.82, 0.22, 22]} color="#f0b945" map={pineappleTexture()} position={[0, 0.11, 0]} />
+      <Part geo="torus" args={[0.76, 0.1, 10, 24]} color="#ffd86a" position={[0, 0.2, 0]} rotation={[Math.PI / 2, 0, 0]} outline={false} />
+      {/* the plush dome shell (fuller sphere) */}
+      <Part geo="sphere" args={[0.78, 18, 14]} color="#ffd84a" map={pineappleTexture()} position={[0, 0.72, 0]} scale={[1, 1.0, 1]} />
+      {/* warm, cosy (not pitch-black) interior seen through the opening */}
+      <Part geo="sphere" args={[0.6, 16, 12]} color="#5a3217" position={[0, 0.56, -0.02]} outline={false} />
+      {/* the round cave opening with a thick quilted two-ring rim */}
+      <Part geo="circle" args={[0.46, 28]} color="#3a2110" position={[0, 0.54, 0.7]} outline={false} />
+      <Part geo="torus" args={[0.5, 0.14, 12, 28]} color="#ffc23c" map={pineappleTexture()} position={[0, 0.54, 0.64]} outline={false} />
+      <Part geo="torus" args={[0.52, 0.06, 10, 28]} color="#ffe07a" position={[0, 0.54, 0.62]} outline={false} />
+      {/* a big soft plush cushion filling the mouth of the cave */}
+      <Part geo="sphere" args={[0.46, 16, 12]} color={P.pink} position={[0, 0.3, 0.5]} scale={[1, 0.5, 0.95]} outline={false} />
+      <Part geo="sphere" args={[0.34, 12, 8]} color="#ffd1e0" position={[0, 0.4, 0.56]} scale={[1, 0.42, 0.9]} outline={false} />
       {/* big bushy vivid-green leafy crown on top */}
-      <group position={[0, 1.12, 0]} scale={2.3}><Crown s={1.0} n={12} color="#3faa46" dark="#2c8039" /></group>
+      <group position={[0, 1.22, 0]} scale={2.5}><Crown s={1.0} n={14} color="#3faa46" dark="#2c8039" /></group>
     </group>
   );
 }
@@ -292,27 +293,6 @@ function PinePot({ position, s = 1 }: { position: [number, number, number]; s?: 
   );
 }
 
-/** A cozy A-frame pineapple tent — the cat's little hideout. */
-function PineTent() {
-  const tex = pineappleTexture();
-  return (
-    <group scale={0.82}>
-      {/* two sloped sides leaning into a ridge (depth runs front-to-back) */}
-      <Part geo="box" args={[0.05, 1.15, 1.2]} color={P.pine} map={tex} position={[-0.34, 0.62, 0]} rotation={[0, 0, 0.72]} outline={false} />
-      <Part geo="box" args={[0.05, 1.15, 1.2]} color={P.pineDark} map={tex} position={[0.34, 0.62, 0]} rotation={[0, 0, -0.72]} outline={false} />
-      {/* back triangle wall (closed) */}
-      <Part geo="cone" args={[0.62, 1.1, 3]} color={P.cream} position={[0, 0.55, -0.58]} rotation={[Math.PI / 2, Math.PI, 0]} outline={false} />
-      {/* leafy crown on the ridge */}
-      <group position={[0, 1.18, 0]} scale={0.7}><Crown s={1.0} /></group>
-      {/* a little pennant flag */}
-      <Part geo="cyl" args={[0.012, 0.012, 0.4, 4]} color={P.woodDark} position={[0, 1.5, 0]} outline={false} />
-      <Part geo="cone" args={[0.09, 0.2, 3]} color={P.coral} position={[0.12, 1.62, 0]} rotation={[0, 0, -Math.PI / 2]} outline={false} />
-      {/* cushion nest inside, peeking out the front */}
-      <Part geo="rbox" args={[0.7, 0.16, 0.6, 0.12]} color={P.pink} map={tex} position={[0, 0.09, 0.2]} outline={false} />
-    </group>
-  );
-}
-
 /** A string of warm fairy lights with a few mini pineapple bulbs. */
 function StringLights({ y, z, n = 14, xw = 5.8, rot = 0, c = '#fff2b0' }: { y: number; z: number; n?: number; xw?: number; rot?: number; c?: string }) {
   return (
@@ -378,21 +358,32 @@ function PineCatTower() {
   const tex = pineappleTexture();
   return (
     <group>
-      {/* base */}
-      <Part geo="cyl" args={[0.55, 0.6, 0.1, 16]} color="#ffd98a" position={[0, 0.05, 0]} />
-      {/* sisal posts */}
-      <Part geo="cyl" args={[0.11, 0.11, 1.0, 10]} color="#cda85f" position={[-0.18, 0.55, 0.12]} />
-      <Part geo="cyl" args={[0.11, 0.11, 1.0, 10]} color="#cda85f" position={[0.18, 0.55, -0.1]} />
+      {/* plush two-tone base */}
+      <Part geo="cyl" args={[0.58, 0.64, 0.14, 18]} color="#f0b945" map={tex} position={[0, 0.07, 0]} />
+      <Part geo="cyl" args={[0.5, 0.5, 0.06, 18]} color={P.cream} position={[0, 0.16, 0]} outline={false} />
+      {/* sisal posts with ribbing */}
+      <Part geo="cyl" args={[0.12, 0.12, 1.0, 10]} color="#cda85f" position={[-0.18, 0.6, 0.12]} />
+      <Part geo="cyl" args={[0.12, 0.12, 1.0, 10]} color="#cda85f" position={[0.18, 0.6, -0.1]} />
+      {[0.35, 0.6, 0.85].map((yy) => (
+        <group key={yy}>
+          <Part geo="torus" args={[0.12, 0.02, 6, 10]} color="#b8954f" position={[-0.18, yy, 0.12]} rotation={[Math.PI / 2, 0, 0]} outline={false} />
+          <Part geo="torus" args={[0.12, 0.02, 6, 10]} color="#b8954f" position={[0.18, yy, -0.1]} rotation={[Math.PI / 2, 0, 0]} outline={false} />
+        </group>
+      ))}
       {/* pineapple condo */}
-      <Part geo="cyl" args={[0.5, 0.42, 0.62, 16]} color={P.pine} map={tex} position={[0, 1.35, 0]} />
-      <Part geo="sphere" args={[0.5, 14, 10]} color={P.pine} map={tex} position={[0, 1.66, 0]} scale={[1, 0.7, 1]} />
-      {/* round doorway */}
-      <Part geo="cyl" args={[0.26, 0.26, 0.2, 14]} color="#6a4a22" position={[0, 1.4, 0.4]} rotation={[Math.PI / 2, 0, 0]} outline={false} />
-      {/* leafy crown on top */}
-      <group position={[0, 2.0, 0]}><Crown s={1.6} /></group>
+      <Part geo="cyl" args={[0.52, 0.44, 0.64, 18]} color={P.pine} map={tex} position={[0, 1.4, 0]} />
+      <Part geo="sphere" args={[0.52, 16, 12]} color={P.pine} map={tex} position={[0, 1.72, 0]} scale={[1, 0.72, 1]} />
+      {/* round doorway with a rim */}
+      <Part geo="cyl" args={[0.26, 0.26, 0.22, 16]} color="#4a3016" position={[0, 1.45, 0.42]} rotation={[Math.PI / 2, 0, 0]} outline={false} />
+      <Part geo="torus" args={[0.27, 0.05, 10, 18]} color="#ffc23c" map={tex} position={[0, 1.45, 0.48]} outline={false} />
+      {/* a cosy top perch platform with a cushion */}
+      <Part geo="cyl" args={[0.42, 0.42, 0.08, 18]} color="#f0b945" map={tex} position={[0, 2.12, 0]} />
+      <Part geo="cyl" args={[0.34, 0.34, 0.09, 16]} color={P.pink} position={[0, 2.2, 0]} outline={false} />
+      {/* bushy leafy crown on top */}
+      <group position={[0, 2.34, 0]}><Crown s={1.5} n={12} color="#3faa46" dark="#2c8039" /></group>
       {/* dangly pom on a string */}
-      <Part geo="cyl" args={[0.008, 0.008, 0.4, 4]} color={P.ink} position={[0.45, 1.5, 0.3]} outline={false} />
-      <Part geo="sphere" args={[0.1, 8, 6]} color={P.cream} position={[0.45, 1.3, 0.3]} outline={false} />
+      <Part geo="cyl" args={[0.008, 0.008, 0.4, 4]} color={P.ink} position={[0.48, 1.55, 0.34]} outline={false} />
+      <Part geo="sphere" args={[0.1, 8, 6]} color={P.cream} position={[0.48, 1.35, 0.34]} outline={false} />
     </group>
   );
 }
@@ -609,17 +600,11 @@ export function LivingRoom() {
       <Spot label="Scratch the Pineapple Ball" task="sofa_scratch" walk={[1.5, 0.3]} position={[2.1, 0.4, 0.3]} hintY={0.5}
         cat="This ball must be reminded who is in charge." meow="Shrrk!" nar="Scratch, scratch, scratch. At least it is not my sofa this time. Small mercies." mood="annoyed" sfx="crash" />
 
-      {/* the A-frame pineapple TENT hideout, front-right corner */}
-      <group position={[1.95, 0, 1.55]} rotation={[0, -0.5, 0]}>
-        <PineTent />
-      </group>
-      <Hot label="Hide in the Tent" walk={[1.4, 1.1]} position={[1.95, 0.55, 1.55]} hintY={0.7}
-        use={async (s) => {
-          s.emote('smug');
-          await s.cat('My secret base. You cannot see me. I am invisible.', 'Mrp.', 'smug');
-          await s.n('I can see you. Your whole tail is sticking out of the pineapple tent. As usual.', 'calm');
-        }}
-      />
+      {/* front-right corner: a cosy pile of pineapple stuff (where the tent was) */}
+      <PineStack position={[2.05, 0, 1.5]} s={0.72} />
+      <PineCatPlush position={[1.45, 0, 1.75]} rot={-0.6} s={0.9} />
+      <PineFloorCushion position={[2.15, 0.1, 0.8]} rot={0.5} c={P.mint} />
+      <TropicalSip position={[1.7, 0.1, 1.2]} c="#ff9f5a" />
 
       {/* a pineapple shelf (right wall) with a row of pineapples + a tissue box */}
       <group position={[2.72, 1.72, 0.9]} rotation={[0, -Math.PI / 2, 0]}>
@@ -658,13 +643,13 @@ export function LivingRoom() {
       <Spot label="Pineapple Cushion" task="cushion_knead" walk={[0.9, -0.3]} position={[1.0, 0.2, -0.3]} hintY={0.3} emote="happy"
         cat="Making biscuits. Important biscuits." meow="Prrr." nar="Knead, knead, knead. There will be no actual biscuits. There never are." mood="calm" />
 
-      {/* the TV, mounted up high on the back wall, angled down a touch */}
-      <Part geo="rbox" args={[0.5, 0.14, 0.12, 0.04]} color={P.greyDark} position={[0, 2.82, -2.4]} outline={false} />
-      <group position={[0, 2.82, -2.3]} rotation={[-0.26, 0, 0]}>
+      {/* the TV, mounted on the RIGHT wall, facing into the room */}
+      <Part geo="rbox" args={[0.12, 0.14, 0.5, 0.04]} color={P.greyDark} position={[2.78, 1.75, 0]} outline={false} />
+      <group position={[2.62, 1.75, 0]} rotation={[0, -Math.PI / 2, 0]}>
         <CeilingTv />
       </group>
-      <Spot label="Pineapple Channel" task="tv_watch" walk={[0.0, -1.1]} position={[0, 2.82, -2.18]} hintY={0.3} emote="stare"
-        cat="A whole channel. Just pineapples. Perfection." meow="Mrrr." nar="It is a 24-hour channel of a pineapple on a beach, mounted up on the wall. You are enthralled." mood="suspicious" />
+      <Spot label="Pineapple Channel" task="tv_watch" walk={[1.95, 0.0]} position={[2.45, 1.75, 0]} hintY={0.3} emote="stare"
+        cat="A whole channel. Just pineapples. Perfection." meow="Mrrr." nar="It is a 24-hour channel of a pineapple on a beach, mounted on the wall. You are enthralled." mood="suspicious" />
 
       {/* a pineapple display table with a crowned pineapple + a crystal figurine to push */}
       <group position={[-0.5, 0, 1.75]}>
@@ -726,9 +711,9 @@ export function LivingRoom() {
       {/* right wall posters */}
       <group position={[2.72, 2.0, -1.4]} rotation={[0, -Math.PI / 2, 0]}><PineArt position={[0, 0, 0]} bg={P.lavender} /></group>
       <group position={[2.72, 2.0, 1.6]} rotation={[0, -Math.PI / 2, 0]} scale={0.9}><PineArt position={[0, 0, 0]} bg={P.yellow} /></group>
-      {/* a vertical pineapple wall banner on the right wall */}
-      <Part geo="rbox" args={[0.5, 1.5, 0.05, 0.06]} color={P.pine} map={pineappleTexture()} position={[2.73, 1.3, 0.0]} rotation={[0, -Math.PI / 2, 0]} outline={false} />
-      <group position={[2.68, 2.1, 0.0]} rotation={[0, -Math.PI / 2, 0]} scale={0.7}><Crown s={1.0} color="#3faa46" dark="#2c8039" /></group>
+      {/* a vertical pineapple wall banner on the left wall, front */}
+      <Part geo="rbox" args={[0.5, 1.5, 0.05, 0.06]} color={P.pine} map={pineappleTexture()} position={[-2.73, 1.3, 1.75]} rotation={[0, Math.PI / 2, 0]} outline={false} />
+      <group position={[-2.68, 2.1, 1.75]} rotation={[0, Math.PI / 2, 0]} scale={0.7}><Crown s={1.0} color="#3faa46" dark="#2c8039" /></group>
 
       {/* mini pineapple garlands on the left wall */}
       <PineGarland y={2.9} z={0.0} n={6} xw={4.2} rot={Math.PI / 2} />
@@ -739,7 +724,7 @@ export function LivingRoom() {
       <PineStack position={[2.4, 0, -0.5]} s={0.5} />
       {/* soft cat-pineapple plushies dotted about */}
       <PineCatPlush position={[-0.7, 0, 0.3]} rot={0.5} s={0.8} />
-      <PineCatPlush position={[-1.75, 0, 1.4]} rot={-0.3} s={0.78} />
+      <PineCatPlush position={[-0.55, 0, 1.15]} rot={-0.3} s={0.78} />
       {/* tropical sips about the room */}
       <TropicalSip position={[2.05, 1.78, 0.6]} c="#ff9f5a" />
       <TropicalSip position={[0.85, 0.1, 1.35]} c="#ffe06a" />

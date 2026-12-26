@@ -72,7 +72,7 @@ export function Hot({ label, walk, face, task, hintY = 1, use, position = [0, 0,
       >
         {children}
       </group>
-      {hints && task && !done && visible && <Sparkle y={hintY} />}
+      {hints && task && !done && visible && over && <Sparkle y={hintY} />}
     </group>
   );
 }
