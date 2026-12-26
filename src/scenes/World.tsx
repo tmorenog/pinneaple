@@ -179,14 +179,21 @@ function Ground({ scene }: { scene: SceneId }) {
 
 function Lights({ scene }: { scene: SceneId }) {
   const night = scene === 'contest';
+  const house = scene === 'living' || scene === 'kitchen' || scene === 'bedroom' || scene === 'bathroom';
   const quality = useGame((s) => s.settings.quality);
+  // Cozy, dimmer, warmer light inside the house; brighter outdoors.
+  const hemiSky = night ? '#c8b8ff' : house ? '#ffe0b0' : '#fff4dc';
+  const hemiGround = night ? '#5a3f8a' : house ? '#9a6a5a' : '#c7a6d9';
+  const hemiInt = night ? 1.0 : house ? 0.72 : 1.35;
+  const dirInt = night ? 1.2 : house ? 1.2 : 2.3;
+  const dirColor = night ? '#ffe7b0' : house ? '#ffdca0' : '#fff1d6';
   return (
     <>
-      <hemisphereLight args={[night ? '#c8b8ff' : '#fff4dc', night ? '#5a3f8a' : '#c7a6d9', night ? 1.0 : 1.35]} />
+      <hemisphereLight args={[hemiSky, hemiGround, hemiInt]} />
       <directionalLight
         position={[5, 10, 6]}
-        intensity={night ? 1.2 : 2.3}
-        color={night ? '#ffe7b0' : '#fff1d6'}
+        intensity={dirInt}
+        color={dirColor}
         castShadow={quality === 'high'}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-12}
@@ -195,6 +202,8 @@ function Lights({ scene }: { scene: SceneId }) {
         shadow-camera-bottom={-10}
         shadow-bias={-0.0006}
       />
+      {/* a warm cozy glow bulb inside the house, like the pendant lamp is lit */}
+      {house && <pointLight position={[0, 2.6, 0.4]} intensity={6} distance={9} decay={1.4} color="#ffcf7a" />}
     </>
   );
 }

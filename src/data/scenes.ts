@@ -6,7 +6,7 @@ import type { MusicMood } from '../engine/audio';
 type Spawn = [number, number, number?];
 
 export const SPAWNS: Record<SceneId, Record<string, Spawn>> = {
-  living: { default: [-2.6, -1.6, 0], kitchen: [4.3, -1.2, -Math.PI / 2], bedroom: [3.7, -2.4, 0], town: [-4.3, 0.6, Math.PI / 2], paradise: [0.6, -1.9, 0] },
+  living: { default: [-1.1, -1.0, 0], kitchen: [2.1, -0.5, -Math.PI / 2], bedroom: [1.95, -1.4, 0], town: [-2.1, 0.6, Math.PI / 2], paradise: [-0.1, -1.3, 0] },
   kitchen: { default: [-4.2, 0.4, Math.PI / 2], living: [-4.2, 0.4, Math.PI / 2] },
   bedroom: { default: [-4.2, 0.6, Math.PI / 2], living: [-4.2, 0.6, Math.PI / 2], bathroom: [4.2, 0.6, -Math.PI / 2] },
   bathroom: { default: [-4.2, 0.6, Math.PI / 2], bedroom: [-4.2, 0.6, Math.PI / 2] },
@@ -33,7 +33,7 @@ export interface SceneConfig {
 const roomCam = { pos: [0, 8.2, 11.6] as [number, number, number], target: [0, 0.7, -0.5] as [number, number, number], fov: 34 };
 
 export const SCENES: Record<SceneId, SceneConfig> = {
-  living: { name: 'Living Room', music: 'house', bounds: [-4.6, 4.6, -2.6, 2.8], cam: roomCam, sky: '#ffe9a8' },
+  living: { name: 'Living Room', music: 'house', bounds: [-2.4, 2.4, -1.7, 2.1], cam: { pos: [0, 5.3, 7.8], target: [0, 0.85, -0.3], fov: 34 }, sky: '#ffe9a8' },
   kitchen: { name: 'Kitchen', music: 'house', bounds: [-4.6, 4.6, -2.2, 2.8], cam: roomCam, sky: '#ffe9a8' },
   bedroom: { name: 'Bedroom', music: 'house', bounds: [-4.6, 4.6, -1.8, 2.8], cam: roomCam, sky: '#ffe9a8' },
   bathroom: { name: 'Bathroom', music: 'house', bounds: [-4.6, 4.6, -1.9, 2.8], cam: roomCam, sky: '#ffe9a8' },

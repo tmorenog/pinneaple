@@ -92,33 +92,35 @@ export function repeatTex(t: THREE.Texture, rx: number, ry: number) {
 }
 
 /** A cutaway room: floor, back wall, side walls, skirting boards. Back wall at z=-3.2. */
-export function RoomShell({ wall, stripe, floor = 'wood', floorA, floorB, children }: { wall: string; stripe: string; floor?: 'wood' | 'tile'; floorA?: string; floorB?: string; children?: ReactNode }) {
+export function RoomShell({ wall, stripe, floor = 'wood', floorA, floorB, w = 10.6, d = 6.8, children }: { wall: string; stripe: string; floor?: 'wood' | 'tile'; floorA?: string; floorB?: string; w?: number; d?: number; children?: ReactNode }) {
   const wp = useMemo(() => repeatTex(wallpaper(wall, stripe), 4, 1.6), [wall, stripe]);
   const wpSide = useMemo(() => repeatTex(wallpaper(wall, stripe), 3.2, 1.6), [wall, stripe]);
   const fl = useMemo(() => (floor === 'wood' ? repeatTex(planks(floorA, floorB), 3, 2.6) : repeatTex(tiles(floorA || '#e9f6f2', floorB || '#cfeee5', 4), 3, 2.4)), [floor, floorA, floorB]);
+  const hx = w / 2; // half width (side-wall x)
+  const bz = -d / 2 + 0.15; // back-wall z
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow material={toon('#ffffff', { map: fl })}>
-        <planeGeometry args={[10.6, 6.8]} />
+        <planeGeometry args={[w, d]} />
       </mesh>
       {/* back wall */}
-      <mesh position={[0, 1.8, -3.25]} receiveShadow material={toon('#ffffff', { map: wp })}>
-        <boxGeometry args={[10.6, 3.6, 0.12]} />
+      <mesh position={[0, 1.8, bz]} receiveShadow material={toon('#ffffff', { map: wp })}>
+        <boxGeometry args={[w, 3.6, 0.12]} />
       </mesh>
       {/* side walls */}
-      <mesh position={[-5.3, 1.8, 0.1]} receiveShadow material={toon('#ffffff', { map: wpSide })}>
-        <boxGeometry args={[0.12, 3.6, 6.8]} />
+      <mesh position={[-hx, 1.8, 0.1]} receiveShadow material={toon('#ffffff', { map: wpSide })}>
+        <boxGeometry args={[0.12, 3.6, d]} />
       </mesh>
-      <mesh position={[5.3, 1.8, 0.1]} receiveShadow material={toon('#ffffff', { map: wpSide })}>
-        <boxGeometry args={[0.12, 3.6, 6.8]} />
+      <mesh position={[hx, 1.8, 0.1]} receiveShadow material={toon('#ffffff', { map: wpSide })}>
+        <boxGeometry args={[0.12, 3.6, d]} />
       </mesh>
-      <Part geo="box" args={[10.6, 0.18, 0.06]} color={P.white} position={[0, 0.09, -3.17]} outline={false} />
-      <Part geo="box" args={[0.06, 0.18, 6.8]} color={P.white} position={[-5.22, 0.09, 0.1]} outline={false} />
-      <Part geo="box" args={[0.06, 0.18, 6.8]} color={P.white} position={[5.22, 0.09, 0.1]} outline={false} />
+      <Part geo="box" args={[w, 0.18, 0.06]} color={P.white} position={[0, 0.09, bz + 0.08]} outline={false} />
+      <Part geo="box" args={[0.06, 0.18, d]} color={P.white} position={[-hx + 0.08, 0.09, 0.1]} outline={false} />
+      <Part geo="box" args={[0.06, 0.18, d]} color={P.white} position={[hx - 0.08, 0.09, 0.1]} outline={false} />
       {/* chunky top trim gives the diorama a clean edge */}
-      <Part geo="box" args={[10.8, 0.16, 0.24]} color={P.woodLight} position={[0, 3.62, -3.25]} />
-      <Part geo="box" args={[0.24, 0.16, 6.9]} color={P.woodLight} position={[-5.3, 3.62, 0.1]} />
-      <Part geo="box" args={[0.24, 0.16, 6.9]} color={P.woodLight} position={[5.3, 3.62, 0.1]} />
+      <Part geo="box" args={[w + 0.2, 0.16, 0.24]} color={P.woodLight} position={[0, 3.62, bz]} />
+      <Part geo="box" args={[0.24, 0.16, d + 0.1]} color={P.woodLight} position={[-hx, 3.62, 0.1]} />
+      <Part geo="box" args={[0.24, 0.16, d + 0.1]} color={P.woodLight} position={[hx, 3.62, 0.1]} />
       {children}
     </group>
   );

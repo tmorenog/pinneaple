@@ -485,7 +485,7 @@ export function Chapter2Actors() {
     <group>
       {/* ---- home (living room) cutscene actors ---- */}
       {scene === 'living' && owner === 'desk' && (
-        <group position={[-3.2, 0, -1.9]}>
+        <group position={[-1.9, 0, -1.6]}>
           {/* desk + computer */}
           <Part geo="rbox" args={[1.3, 0.1, 0.7, 0.03]} color={P.wood} position={[0, 0.9, 0]} />
           {[-0.55, 0.55].map((x) => (
