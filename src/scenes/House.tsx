@@ -671,13 +671,15 @@ export function LivingRoom() {
       <Spot label="Crystal Pineapple" task="vase_push" walk={[-0.2, 1.2]} position={[-0.22, 1.0, 1.8]} hintY={0.4}
         cat="It is too close to the middle. Let me fix that." meow="...paw." nar="Do not. Do not push the— *CRASH* —the crystal pineapple. Every single time." mood="furious" sfx="crash" />
 
-      {/* the pineapple toys, LINED UP in a neat row against the back wall */}
-      <group position={[-1.45, 0.18, -1.95]}>
+      {/* the pineapple toys, ALL LINED UP in a single row against the left wall */}
+      <group position={[-2.5, 0.18, -1.3]}>
         <Pineapple s={0.42} bob face />
       </group>
-      <Spot label="Pineapple Toy" task="toy_play" walk={[-1.4, -1.2]} position={[-1.45, 0.3, -1.95]} hintY={0.5} emote="happy"
+      <Spot label="Pineapple Toy" task="toy_play" walk={[-1.95, -1.2]} position={[-2.5, 0.3, -1.3]} hintY={0.5} emote="happy"
         cat="My best friend. My squeaky soulmate." meow="Squeak!" nar="You have bitten that toy 400 times. It has stopped squeaking back." mood="calm" item="toy" />
-      <Spot label="Chase the Toy!" task="toy_chase" walk={[-1.0, -1.2]} position={[-1.0, 0.3, -1.95]} hintY={0.8}
+      {/* a mini pineapple toy continuing the line */}
+      <group position={[-2.52, 0.16, -0.85]}><Pineapple s={0.34} bob face /></group>
+      <Spot label="Chase the Toy!" task="toy_chase" walk={[-1.95, -0.4]} position={[-2.5, 0.3, -0.4]} hintY={0.8}
         use={async (s) => {
           await s.cat('It has WHEELS. The hunt is ON.', 'Mrrow!', 'zoomies');
           const ok = await s.minigame('toyChase', 3, 12);
@@ -685,8 +687,8 @@ export function LivingRoom() {
           else { await s.n('It got away. A toy. On wheels. Outran you.', 'defeated'); }
         }}
       />
-      {/* a cat-pineapple plushie at the end of the toy row */}
-      <PineCatPlush position={[-0.6, 0, -1.95]} rot={0.3} s={0.85} />
+      {/* a cat-pineapple plushie at the end of the line */}
+      <PineCatPlush position={[-2.5, 0, 0.05]} rot={1.3} s={0.85} />
 
       {/* a pineapple remote on the floor in front of the TV */}
       <Spot label="Pineapple Remote" task="remote_sit" walk={[1.5, 0.4]} position={[1.85, 0.06, 0.4]} hintY={0.2} emote="sit"
