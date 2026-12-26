@@ -7,6 +7,10 @@ import '@fontsource/luckiest-guy/400.css';
 import './styles.css';
 import { App } from './App';
 import { Boundary, AppCrash } from './ui/Boundary';
+import { patchWebGLPrecision } from './ui/webglPatch';
+
+// iOS Safari getShaderPrecisionFormat() can return null and crash three.js — patch before any canvas.
+patchWebGLPrecision();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
