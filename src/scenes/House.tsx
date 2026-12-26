@@ -561,41 +561,38 @@ export function LivingRoom() {
       <Spot label="Family Portrait" task="picture_look" walk={[0.95, -1.2]} position={[0.95, 2.2, -2.22]} hintY={0.5}
         cat="Where is MY hat in this painting?" meow="Mrp?" nar="That is a painting of a pineapple. Your whole family is pineapples now, apparently." mood="calm" />
 
-      {/* ===================== BACK-LEFT SLEEP CORNER (cat tree + bed together) ===================== */}
-      {/* the pineapple CAT TREE, tucked in the back-left corner under the window */}
-      <group position={[-2.15, 0, -1.6]} rotation={[0, 0.6, 0]}>
-        <PineCatTower />
-      </group>
-      <Spot label="The Cat Condo" task="box_sit" walk={[-1.5, -1.3]} position={[-2.15, 1.4, -1.6]} hintY={0.8} emote="sit"
-        cat="Up high, in a pineapple, judging everyone. Perfect." meow="Mrp." nar="You climbed into the pineapple condo. Of course there is a pineapple condo." mood="defeated" />
-      <Spot label="Bat the Dangly Pom" task="lamp_bat" walk={[-1.5, -1.0]} position={[-1.85, 1.3, -1.35]} hintY={0.3}
-        cat="Dangly. DANGLY. I have no choice." meow="Bap bap!" nar="Bat, bat, bat. You have made an enemy of a small fluffy ball." mood="calm" />
-
-      {/* the pineapple cave-bed, right beside the cat tree, opening toward the camera */}
-      <group position={[-1.1, 0, -1.85]} rotation={[0, 0.2, 0]} scale={0.78}>
+      {/* ===================== BACK-LEFT SLEEP CORNER (bed in the corner, tree beside) ===================== */}
+      {/* the pineapple cave-bed, in the actual back-left corner, opening toward the camera */}
+      <group position={[-2.15, 0, -1.9]} rotation={[0, 0.45, 0]} scale={0.78}>
         <PineappleBed />
       </group>
-      <Hot label="Pineapple Bed" walk={[-1.0, -1.2]} position={[-1.1, 0.5, -1.85]} hintY={0.5}
+      <Hot label="Pineapple Bed" walk={[-1.7, -1.2]} position={[-2.15, 0.5, -1.9]} hintY={0.5}
         use={async (s) => {
           s.emote('sleep');
           await s.cat('My throne. My nest. My pineapple.', '...prrr.', 'sleep');
           await s.n('A bed shaped like a pineapple. Naturally. Where else would royalty sleep.', 'defeated');
         }}
       />
+
+      {/* the pineapple CAT TREE, right beside the bed (under the window) */}
+      <group position={[-1.1, 0, -1.75]} rotation={[0, 0.5, 0]}>
+        <PineCatTower />
+      </group>
+      <Spot label="The Cat Condo" task="box_sit" walk={[-1.0, -1.1]} position={[-1.1, 1.4, -1.75]} hintY={0.8} emote="sit"
+        cat="Up high, in a pineapple, judging everyone. Perfect." meow="Mrp." nar="You climbed into the pineapple condo. Of course there is a pineapple condo." mood="defeated" />
+      <Spot label="Bat the Dangly Pom" task="lamp_bat" walk={[-0.85, -0.95]} position={[-0.9, 1.3, -1.55]} hintY={0.3}
+        cat="Dangly. DANGLY. I have no choice." meow="Bap bap!" nar="Bat, bat, bat. You have made an enemy of a small fluffy ball." mood="calm" />
+
       {/* a warm pineapple lamp lighting the sleep corner */}
-      <PineLamp position={[-0.4, 0, -1.95]} s={0.95} />
+      <PineLamp position={[-0.3, 0, -1.95]} s={0.95} />
 
       {/* ===================== LEFT WALL (sunny lounge nook) ===================== */}
-      {/* a warm sunbeam on the floor + a pineapple pouf to lounge on */}
-      <group position={[-1.85, 0, 0.7]}>
-        <Sunbeam w={1.2} d={1.0} />
+      {/* a warm sunbeam on the floor to nap in */}
+      <group position={[-1.9, 0, 0.9]}>
+        <Sunbeam w={1.3} d={1.1} />
       </group>
-      <Spot label="Sunbeam Nap" task="sunbeam_nap" walk={[-1.6, 0.7]} position={[-1.85, 0.05, 0.7]} hintY={0.3} emote="sleep"
+      <Spot label="Sunbeam Nap" task="sunbeam_nap" walk={[-1.55, 0.9]} position={[-1.9, 0.05, 0.9]} hintY={0.3} emote="sleep"
         cat="Solar charging. Do not disturb." meow="...zzz" nar="A perfectly good cat, defeated by a warm square of light." mood="calm" />
-      {/* round pineapple pouf seat, front-left */}
-      <Part geo="cyl" args={[0.42, 0.46, 0.4, 16]} color={P.pine} map={pineappleTexture()} position={[-2.15, 0.2, 1.65]} />
-      <Part geo="cyl" args={[0.42, 0.42, 0.08, 16]} color={P.cream} position={[-2.15, 0.42, 1.65]} outline={false} />
-      <group position={[-2.15, 0.5, 1.65]} scale={0.7}><Crown s={1.0} color="#3faa46" dark="#2c8039" /></group>
 
       {/* ===================== RIGHT WALL (hideout + scratching, organized) ===================== */}
       {/* potted pineapple in the back-right corner */}
@@ -662,11 +659,11 @@ export function LivingRoom() {
         cat="Making biscuits. Important biscuits." meow="Prrr." nar="Knead, knead, knead. There will be no actual biscuits. There never are." mood="calm" />
 
       {/* the TV, mounted up high on the back wall, angled down a touch */}
-      <Part geo="rbox" args={[0.5, 0.14, 0.12, 0.04]} color={P.greyDark} position={[0, 2.5, -2.4]} outline={false} />
-      <group position={[0, 2.5, -2.3]} rotation={[-0.18, 0, 0]}>
+      <Part geo="rbox" args={[0.5, 0.14, 0.12, 0.04]} color={P.greyDark} position={[0, 2.82, -2.4]} outline={false} />
+      <group position={[0, 2.82, -2.3]} rotation={[-0.26, 0, 0]}>
         <CeilingTv />
       </group>
-      <Spot label="Pineapple Channel" task="tv_watch" walk={[0.0, -1.1]} position={[0, 2.5, -2.18]} hintY={0.3} emote="stare"
+      <Spot label="Pineapple Channel" task="tv_watch" walk={[0.0, -1.1]} position={[0, 2.82, -2.18]} hintY={0.3} emote="stare"
         cat="A whole channel. Just pineapples. Perfection." meow="Mrrr." nar="It is a 24-hour channel of a pineapple on a beach, mounted up on the wall. You are enthralled." mood="suspicious" />
 
       {/* a pineapple display table with a crowned pineapple + a crystal figurine to push */}
