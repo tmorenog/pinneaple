@@ -81,17 +81,6 @@ function setScreen(s: Screen) { game().setScreen(s); }
 
 /* ================================================================== menu hero */
 
-function HeroCat() {
-  const x = useMemo<Xform>(() => ({ x: 0, y: 0, z: 0, rot: 0.4 }), []);
-  return (
-    <Canvas camera={{ position: [1.0, 1.4, 4.4], fov: 30 }} onCreated={({ camera }) => camera.lookAt(0, 0.55, 0)} dpr={[1, 1.6]} gl={GL_OPTS}>
-      <hemisphereLight args={['#fff6e0', '#c9a8d8', 1.4]} />
-      <directionalLight position={[3, 6, 4]} intensity={2.1} />
-      <KittyCat xform={x} coat={KCOATS.pineCat} emote="happy" hat collar bow boots scale={2.4} />
-    </Canvas>
-  );
-}
-
 /** A no-WebGL stand-in for the decorative cat (used on mobile to save the one
  *  graphics context iOS grants a tab for the actual game). */
 function StaticCat({ big }: { big?: boolean }) {
@@ -126,7 +115,7 @@ function MainMenu() {
 
   return (
     <div className="screen menu-bg">
-      <div className="hero-canvas">{isMobile ? <StaticCat big /> : <Boundary fallback={null}><HeroCat /></Boundary>}</div>
+      <div className="hero-canvas"><img className="hero-art" src="/menu-cat.jpg" alt="The Pineapple Cat in its pineapple hat" draggable={false} /></div>
       <div className="logo">
         <h1 className="title-font">PINEAPPLE CAT<br /><span className="l2">PINEAPPLE HAT</span></h1>
         <div className="sub">A silly story about a cat, a hat, and a problem.</div>

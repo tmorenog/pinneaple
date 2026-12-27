@@ -56,7 +56,8 @@ body { font-family: 'Fredoka', system-ui, sans-serif; color: var(--ink); user-se
 .logo .l2 { color: var(--pine); }
 .logo .sub { font-weight: 600; font-size: clamp(13px, 2.4vw, 18px); margin-top: 8px; opacity: .8; }
 
-.hero-canvas { position: absolute; inset: 0; z-index: 1; }
+.hero-canvas { position: relative; z-index: 1; width: 100%; display: flex; justify-content: center; }
+.hero-art { height: auto; width: auto; max-height: clamp(180px, 40vh, 400px); max-width: min(88vw, 440px); object-fit: contain; border-radius: 26px; box-shadow: 0 10px 0 rgba(0,0,0,.12), 0 20px 44px rgba(0,0,0,.2); user-select: none; -webkit-user-drag: none; animation: scbob 3.4s ease-in-out infinite; }
 
 .menu-buttons { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
 
