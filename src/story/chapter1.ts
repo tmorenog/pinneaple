@@ -145,11 +145,18 @@ async function festivalScene(s: ScriptAPI) {
   await s.act('*paws at owner, eyes enormous and pleading*', 'paw');
   await s.say('owner', 'Alright, alright, I’ll let you enter.', { mood: 'calm' });
   await s.cat('YES. The judges won’t know what hit them.', 'Mrp!', 'proud');
+  // the owner dresses the cat up for the contest — the full pineapple ensemble
+  await s.say('owner', 'But first — hold still. Let’s get you dressed for the judges!', { mood: 'calm' });
+  s.give('collar'); s.sfx('pop'); await s.wait(320);
+  s.give('bow'); s.sfx('pop'); await s.wait(320);
+  s.give('boots'); s.sfx('sparkle'); s.confetti();
+  await s.cat('A pineapple collar! A tail bow! BOOTS! With the hat, that’s the full set. I am now 400% more handsome. It’s science.', 'Mrrow!', 'sparkle');
+  await s.n('You were ALREADY wearing a pineapple hat. Now you are a complete pineapple ensemble. Marvellous. (You can change these any time from the Cat menu.)', 'defeated');
   // walk back to Lucky
   await s.walk(-2.0, 1.5);
   s.shot('lucky');
   await s.cat('My owner let me enter! Wish me luck!', 'Mrrow!', 'happy');
-  await s.say('lucky', 'I will! Don’t worry!', { mood: 'calm' });
+  await s.say('lucky', 'I will! And wow — you look INCREDIBLE. I might cry. Happy dog tears. Don’t worry!', { mood: 'calm' });
   s.shot(null);
 }
 
@@ -233,16 +240,12 @@ async function cherryScene(s: ScriptAPI) {
 
 async function giftsScene(s: ScriptAPI) {
   s.shot('winner');
-  await s.say('owner', 'My little champion! I brought you some things to go with that hat. You have earned them.', { mood: 'calm' });
-  s.give('collar');
-  await s.wait(350);
-  s.give('bow');
-  await s.wait(350);
-  s.give('boots');
+  // the cat is already dressed (the owner did it before the contest) — this is the victory moment
+  await s.say('owner', 'My little champion! I KNEW that outfit would do the trick. Collar, bow, boots, hat — the whole look.', { mood: 'calm' });
   s.sfx('sparkle');
   s.confetti();
-  await s.cat('A pineapple collar! A tail bow! BOOTS! I am now 400% more handsome. It’s science.', 'Mrrow!', 'sparkle');
-  await s.say('lucky', 'You look INCREDIBLE. I might cry. Happy dog tears. The best kind.', { name: 'Lucky', mood: 'calm' });
+  await s.cat('The judges never stood a chance. I am, officially, 400% handsome. It’s science.', 'Mrrow!', 'proud');
+  await s.say('lucky', 'A CHAMPION. A fashion icon. My best friend. Happy dog tears, the best kind.', { name: 'Lucky', mood: 'calm' });
   await s.n('You can change your accessories any time from the Cat menu, by the way. Look at you. A whole fashion icon.', 'calm');
 }
 
