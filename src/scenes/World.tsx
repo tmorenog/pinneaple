@@ -276,10 +276,16 @@ export function World() {
   const sky = SCENES[scene].sky;
   // on mobile, keep GPU memory small so iOS is less likely to refuse or drop the context
   const hiQuality = quality === 'high' && !isMobile;
+  // Render at the device's real pixel density so edges aren't pixelly. Mobile is capped so the
+  // framebuffer stays small enough for iOS Safari (low quality forces 1 as a safety valve).
+  const screenDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+  const dpr: number | [number, number] = isMobile
+    ? quality === 'low' ? 1 : Math.min(screenDpr, 2)
+    : quality === 'high' ? [1, 2] : [1, 1.5];
   return (
     <Canvas
       shadows={hiQuality}
-      dpr={isMobile ? 1 : quality === 'high' ? [1, 2] : 1}
+      dpr={dpr}
       camera={{ position: [0, 8, 12], fov: 34, near: 0.1, far: 200 }}
       gl={{ antialias: !isMobile, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
       style={{ background: sky }}
