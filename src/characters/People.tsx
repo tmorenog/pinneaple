@@ -49,15 +49,22 @@ export function Person({ shirt = P.coral, pants = '#6c7bd9', skin = '#f4c7a1', h
             <Part geo="rbox" args={[0.2, 0.12, 0.3, 0.04]} color="#5b4a63" position={[0, -0.8, 0.05]} />
           </group>
         ))}
-        <Part geo="rbox" args={[0.58, 0.7, 0.36, 0.1]} color={shirt} position={[0, 1.2, 0]} />
-        {apron && <Part geo="box" args={[0.46, 0.6, 0.04]} color={P.pine} map={pineappleTexture()} position={[0, 1.12, 0.19]} />}
-        <group ref={armL} position={[0.36, 1.48, 0]}>
-          <Part geo="cyl" args={[0.08, 0.07, 0.6, 6]} color={shirt} position={[0, -0.3, 0]} />
-          <Part geo="sphere" args={[0.09, 7, 5]} color={skin} position={[0, -0.64, 0]} />
+        {/* tapered, friendly torso */}
+        <Part geo="cyl" args={[0.3, 0.27, 0.66, 12]} color={shirt} position={[0, 1.22, 0]} scale={[1, 1, 0.74]} />
+        {/* rounded shoulders */}
+        <Part geo="sphere" args={[0.16, 9, 7]} color={shirt} position={[0, 1.5, 0]} scale={[2, 0.75, 1.05]} />
+        {/* neck */}
+        <Part geo="cyl" args={[0.1, 0.11, 0.16, 8]} color={skin} position={[0, 1.64, 0]} />
+        {apron && <Part geo="rbox" args={[0.44, 0.58, 0.04, 0.06]} color={P.pine} map={pineappleTexture()} position={[0, 1.14, 0.2]} />}
+        <group ref={armL} position={[0.33, 1.5, 0]}>
+          <Part geo="sphere" args={[0.1, 8, 6]} color={shirt} position={[0, -0.02, 0]} />
+          <Part geo="cyl" args={[0.075, 0.07, 0.56, 8]} color={shirt} position={[0, -0.32, 0]} />
+          <Part geo="sphere" args={[0.085, 8, 6]} color={skin} position={[0, -0.64, 0]} />
         </group>
-        <group ref={armR} position={[-0.36, 1.48, 0]}>
-          <Part geo="cyl" args={[0.08, 0.07, 0.6, 6]} color={shirt} position={[0, -0.3, 0]} />
-          <Part geo="sphere" args={[0.09, 7, 5]} color={skin} position={[0, -0.64, 0]} />
+        <group ref={armR} position={[-0.33, 1.5, 0]}>
+          <Part geo="sphere" args={[0.1, 8, 6]} color={shirt} position={[0, -0.02, 0]} />
+          <Part geo="cyl" args={[0.075, 0.07, 0.56, 8]} color={shirt} position={[0, -0.32, 0]} />
+          <Part geo="sphere" args={[0.085, 8, 6]} color={skin} position={[0, -0.64, 0]} />
         </group>
         <group ref={head} position={[0, 1.86, 0]}>
           <Part geo="ico" args={[0.28, 1]} color={skin} />

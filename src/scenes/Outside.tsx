@@ -544,7 +544,7 @@ export function Festival() {
       <group position={[0, 3.6, -2.6]}>
         <Part geo="rbox" args={[6.3, 1.1, 0.12, 0.05]} color={P.pineDark} />
         <Part geo="box" args={[6, 1.0, 0.1]} color={P.pine} position={[0, 0, 0.03]} />
-        <mesh position={[0, 0, 0.1]}><planeGeometry args={[5.6, 0.8]} /><meshBasicMaterial map={signTexture('PINEAPPLE FESTIVAL', { bg: P.pine, fg: P.pineDark })} /></mesh>
+        <mesh position={[0, 0, 0.1]}><planeGeometry args={[5.6, 0.8]} /><meshBasicMaterial map={signTexture('PINEAPPLE FESTIVAL', { bg: P.pine, fg: '#5b3a12' })} /></mesh>
         {[-3.3, 3.3].map((x, i) => (
           <group key={i} position={[x, 0, 0]}>
             <Part geo="cyl" args={[0.1, 0.12, 3.8, 7]} color={P.woodDark} position={[0, -1.9, -0.1]} />
