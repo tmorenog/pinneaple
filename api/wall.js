@@ -7,16 +7,35 @@ import { createClient } from '@vercel/kv';
 const KEY = 'pcph:wall:v1';
 const MAX = 300; // keep the newest 300 ideas
 
-// Accept whatever names the storage integration used (Vercel KV or Upstash Redis).
-const URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || process.env.REDIS_REST_API_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.REDIS_REST_API_TOKEN;
+// Find the storage REST URL + token under whatever names the integration created
+// (Vercel KV, Upstash for Redis, or a prefixed variant like STORAGE_KV_REST_API_URL).
+function resolveKv() {
+  const env = process.env;
+  let url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL || env.REDIS_REST_API_URL;
+  let token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN || env.REDIS_REST_API_TOKEN;
+  if (!url || !token) {
+    for (const [k, v] of Object.entries(env)) {
+      if (!v) continue;
+      if (!url && /rest_api_url$/i.test(k) && /^https:\/\//.test(v)) url = v;
+      else if (!url && /url/i.test(k) && /^https:\/\/[^ ]*upstash\.io/i.test(v)) url = v;
+      if (!token && /rest_api(_read_only)?_token$/i.test(k)) token = v;
+      else if (!token && /token/i.test(k) && /(kv|redis|upstash)/i.test(k)) token = v;
+    }
+  }
+  return { url, token };
+}
 let _kv;
 function kvClient() {
-  if (!_kv) _kv = createClient({ url: URL, token: TOKEN });
+  if (!_kv) { const { url, token } = resolveKv(); _kv = createClient({ url, token }); }
   return _kv;
 }
 function kvReady() {
-  return !!(URL && TOKEN);
+  const { url, token } = resolveKv();
+  return !!(url && token);
+}
+// Names only (never values) of storage-related env vars, for setup debugging.
+function storageEnvNames() {
+  return Object.keys(process.env).filter((k) => /(kv|redis|upstash)/i.test(k)).sort();
 }
 function clean(v, max) {
   return String(v == null ? '' : v).replace(/\s+$/, '').slice(0, max);
@@ -27,6 +46,19 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Admin-Key');
   if (req.method === 'OPTIONS') return res.status(200).end();
+
+  // Setup check: /api/wall?debug=1 shows whether storage was found and which env names exist
+  // (names only, never the secret values).
+  if (req.method === 'GET' && req.query && req.query.debug) {
+    const { url, token } = resolveKv();
+    return res.status(200).json({
+      configured: !!(url && token),
+      foundUrl: !!url,
+      foundToken: !!token,
+      storageEnvNames: storageEnvNames(),
+    });
+  }
+
   if (!kvReady()) return res.status(503).json({ error: 'wall-not-configured' });
 
   try {
