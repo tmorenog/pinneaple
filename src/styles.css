@@ -102,6 +102,7 @@ body { font-family: 'Fredoka', system-ui, sans-serif; color: var(--ink); user-se
 .mail-del { font-size: 14px; padding: 4px 10px; opacity: .9; }
 .mail-foot-btns { display: flex; gap: 6px; }
 .mail-reply { margin-top: 8px; font-size: 14px; background: #eafbea; border: 2px solid #bfe6bf; border-radius: 10px; padding: 8px 10px; word-break: break-word; }
+.vault-mask { -webkit-text-security: disc; text-security: disc; }
 .mail-thread { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .mail-thread .mail-reply { margin-top: 0; }
 .mail-reply-edit { margin-top: 8px; }

@@ -240,7 +240,9 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
   const [wrong, setWrong] = useState(false);
   useEffect(() => { if (unlocked) fetchWall().then((w) => setWall(w === null ? false : w)); }, [unlocked]);
   const tryUnlock = () => {
-    if (code.trim() === getVaultCode()) { setVaultUnlocked(); setUnlocked(true); setWrong(false); }
+    // compare digits only, so iOS autofill / stray spaces can't block a correct code
+    const digits = (v: string) => (v || '').replace(/\D/g, '');
+    if (digits(code) === digits(getVaultCode())) { setVaultUnlocked(); setUnlocked(true); setWrong(false); }
     else { setWrong(true); setCode(''); }
   };
 
@@ -251,7 +253,8 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
           <h2>🔒 Mailbox Vault</h2>
           <p style={{ marginTop: -6, opacity: 0.85 }}>Enter the vault code to see the Chapter 4 ideas. (Spoilers live in here!)</p>
           <input
-            className="form-input" inputMode="numeric" type="password" value={code} autoFocus
+            className="form-input vault-mask" inputMode="numeric" type="text" value={code} autoFocus
+            name="pcph-vault" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
             placeholder="• • • • •" style={{ textAlign: 'center', letterSpacing: '0.3em', fontSize: 22 }}
             onChange={(e) => { setCode(e.target.value); setWrong(false); }}
             onKeyDown={(e) => { if (e.key === 'Enter') tryUnlock(); }}
