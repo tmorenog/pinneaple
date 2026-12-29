@@ -239,10 +239,15 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
   useEffect(() => { if (unlocked) fetchWall().then((w) => setWall(w === null ? false : w)); }, [unlocked]);
+  // compare digits only, so autofill / stray spaces can't block a correct code
+  const digits = (v: string) => (v || '').replace(/\D/g, '');
+  const doUnlock = () => { setVaultUnlocked(); setUnlocked(true); setWrong(false); };
+  const onCodeChange = (v: string) => {
+    setCode(v); setWrong(false);
+    if (digits(v) === digits(getVaultCode())) doUnlock(); // auto-unlock the moment it matches
+  };
   const tryUnlock = () => {
-    // compare digits only, so iOS autofill / stray spaces can't block a correct code
-    const digits = (v: string) => (v || '').replace(/\D/g, '');
-    if (digits(code) === digits(getVaultCode())) { setVaultUnlocked(); setUnlocked(true); setWrong(false); }
+    if (digits(code) === digits(getVaultCode())) doUnlock();
     else { setWrong(true); setCode(''); }
   };
 
@@ -251,12 +256,12 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
       <div className="modal-back" onClick={onClose}>
         <div className="panel modal-card" onClick={(e) => e.stopPropagation()}>
           <h2>🔒 Mailbox Vault</h2>
-          <p style={{ marginTop: -6, opacity: 0.85 }}>Enter the vault code to see the Chapter 4 ideas. (Spoilers live in here!)</p>
+          <p style={{ marginTop: -6, opacity: 0.85 }}>Enter the vault code to see the Chapter 4 ideas. (Spoilers live in here!) <span style={{ opacity: 0.5, fontSize: 12 }}>v2</span></p>
           <input
             className="form-input vault-mask" inputMode="numeric" type="text" value={code} autoFocus
             name="pcph-vault" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
             placeholder="• • • • •" style={{ textAlign: 'center', letterSpacing: '0.3em', fontSize: 22 }}
-            onChange={(e) => { setCode(e.target.value); setWrong(false); }}
+            onChange={(e) => onCodeChange(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') tryUnlock(); }}
           />
           {wrong && <p style={{ color: '#e5484d', fontWeight: 700, margin: '8px 0 0' }}>Nope! Wrong code. 🍍</p>}
