@@ -48,22 +48,42 @@ export async function fetchWall(): Promise<MailItem[] | null> {
   }
 }
 
-/** Post an idea to the shared wall. Returns the new list, or null if the wall is unavailable. */
-export async function postWall(scene: string, dialogue: string): Promise<MailItem[] | null> {
+/** Post an idea to the shared wall. Returns {items, id} with the new idea's id, or null. */
+export async function postWall(scene: string, dialogue: string): Promise<{ items: MailItem[]; id: number } | null> {
   if (wallOff) return null;
   try {
     const r = await fetch('/api/wall', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scene, dialogue }),
+      body: JSON.stringify({ scene, dialogue, name: getNick() || undefined }),
     });
     if (!r.ok) { if (r.status === 503) wallOff = true; return null; }
     const data = await r.json();
-    return Array.isArray(data.items) ? data.items : [];
+    const items = Array.isArray(data.items) ? data.items : [];
+    const id = typeof data.id === 'number' ? data.id : (items[0] && items[0].id) || 0;
+    if (id) addMyIdeaId(id);
+    return { items, id };
   } catch {
     return null;
   }
 }
+
+/* ---- "my ideas": each player remembers the ids of ideas they themselves sent, so they can
+   check the dev's replies to their own ideas without seeing anyone else's. ---- */
+const MINE = 'pcph-my-ideas-v1';
+export function getMyIdeaIds(): number[] {
+  try { const v = JSON.parse(localStorage.getItem(MINE) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+export function addMyIdeaId(id: number): void {
+  try {
+    const v = getMyIdeaIds();
+    if (!v.includes(id)) { v.unshift(id); localStorage.setItem(MINE, JSON.stringify(v.slice(0, 200))); }
+  } catch { /* ignore */ }
+}
+/** An optional nickname the player can set, shown on their ideas so the dev knows who's who. */
+const NICK = 'pcph-nick';
+export function getNick(): string { try { return localStorage.getItem(NICK) || ''; } catch { return ''; } }
+export function setNick(v: string): void { try { localStorage.setItem(NICK, v.slice(0, 40)); } catch { /* ignore */ } }
 
 /** Add a reply to an idea on the shared wall (everyone sees it). Returns the new list or null. */
 export async function postReply(id: number, text: string): Promise<MailItem[] | null> {

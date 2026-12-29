@@ -91,7 +91,7 @@ export default async function handler(req, res) {
       items.unshift(item);
       if (items.length > MAX) items.length = MAX;
       await kvClient().set(KEY, items);
-      return res.status(200).json({ items });
+      return res.status(200).json({ items, id: item.id });
     }
     if (req.method === 'DELETE') {
       // Deleting from the shared wall requires the owner's admin key (set WALL_ADMIN_KEY in Vercel).
