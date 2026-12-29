@@ -172,6 +172,7 @@ function MainMenu() {
             {mailUnread > 0 && <span className="mail-badge">{mailUnread}</span>}
           </button>
         </div>
+        <div className="dev-note">🍍 For the game’s devs — if that’s not you, feel free to ignore it!</div>
       </div>
       {modal === 'ch4' && <Chapter4Form onClose={() => setModal(null)} onSent={() => { setMail(getMail()); }} />}
       {modal === 'mail' && <MailboxView onClose={() => { setModal(null); setMail(markAllRead()); }} mail={mail} onChange={setMail} />}
@@ -206,7 +207,8 @@ function Chapter4Form({ onClose, onSent }: { onClose: () => void; onSent: () => 
         ) : (
           <>
             <h2>Help make Chapter 4 ✏️</h2>
-            <p style={{ marginTop: -6, opacity: 0.8 }}>Dream up a scene! Describe what happens, then write the dialogue. It gets saved to the mailbox.</p>
+            <p style={{ marginTop: -6, opacity: 0.8 }}>Dream up a scene! Describe what happens, then write the dialogue. It gets saved to the mailbox on this device.</p>
+            <p className="dev-note" style={{ textAlign: 'left', margin: '0 0 6px' }}>🍍 This is mainly for the game’s devs — if you’re not one of us, feel free to ignore it!</p>
             <label className="form-label">Scene — what happens?</label>
             <textarea className="form-input" rows={3} value={scene} maxLength={2000} placeholder="e.g. The cat discovers Planet Pineapple has a SECRET second moon…" onChange={(e) => setScene(e.target.value)} />
             <label className="form-label">Dialogue</label>
