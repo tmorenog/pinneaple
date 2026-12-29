@@ -6,11 +6,69 @@ export interface MailItem {
   dialogue: string;
   at: number;
   read?: boolean;
+  name?: string;
   /** A reply the dev typed back to this idea (saved on this device). */
   reply?: string;
 }
 
 const KEY = 'pcph-mailbox-v1';
+
+/* ---- spoiler lock: the mailbox is gated behind a code the owner chooses ---- */
+const VKEY = 'pcph-vault-code';
+const DEFAULT_VAULT = '88334';
+export function getVaultCode(): string {
+  try { return localStorage.getItem(VKEY) || DEFAULT_VAULT; } catch { return DEFAULT_VAULT; }
+}
+export function setVaultCode(code: string): void {
+  try { localStorage.setItem(VKEY, code); } catch { /* ignore */ }
+}
+
+/* ---- shared idea wall (optional Vercel KV backend; falls back to device-only) ---- */
+
+/** True once we know the shared wall isn't available, so the UI can stop retrying. */
+let wallOff = false;
+
+/** Fetch the shared wall. Returns null if the wall isn't configured / is unreachable. */
+export async function fetchWall(): Promise<MailItem[] | null> {
+  if (wallOff) return null;
+  try {
+    const r = await fetch('/api/wall', { method: 'GET' });
+    if (!r.ok) { if (r.status === 503) wallOff = true; return null; }
+    const data = await r.json();
+    return Array.isArray(data.items) ? data.items : [];
+  } catch {
+    return null;
+  }
+}
+
+/** Post an idea to the shared wall. Returns the new list, or null if the wall is unavailable. */
+export async function postWall(scene: string, dialogue: string): Promise<MailItem[] | null> {
+  if (wallOff) return null;
+  try {
+    const r = await fetch('/api/wall', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scene, dialogue }),
+    });
+    if (!r.ok) { if (r.status === 503) wallOff = true; return null; }
+    const data = await r.json();
+    return Array.isArray(data.items) ? data.items : [];
+  } catch {
+    return null;
+  }
+}
+
+/** Delete an idea from the shared wall (owner only; needs the admin key). */
+export async function deleteWall(id: number, adminKey: string): Promise<MailItem[] | null> {
+  try {
+    const r = await fetch(`/api/wall?id=${id}`, { method: 'DELETE', headers: { 'X-Admin-Key': adminKey } });
+    if (!r.ok) return null;
+    const data = await r.json();
+    return Array.isArray(data.items) ? data.items : [];
+  } catch {
+    return null;
+  }
+}
 
 export function getMail(): MailItem[] {
   try {
@@ -39,6 +97,18 @@ export function removeMail(id: number): MailItem[] {
 /** Save (or clear) the dev's reply to a submission. */
 export function replyMail(id: number, reply: string): MailItem[] {
   return save(getMail().map((m) => (m.id === id ? { ...m, reply: reply.trim() || undefined } : m)));
+}
+
+/* ---- replies kept in their own id→text map, so they work for shared-wall items too ---- */
+const RKEY = 'pcph-mail-replies-v1';
+export function getReplies(): Record<string, string> {
+  try { const v = JSON.parse(localStorage.getItem(RKEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+}
+export function setReply(id: number, text: string): Record<string, string> {
+  const m = getReplies();
+  if (text.trim()) m[String(id)] = text.trim(); else delete m[String(id)];
+  try { localStorage.setItem(RKEY, JSON.stringify(m)); } catch { /* ignore */ }
+  return m;
 }
 
 export function markAllRead(): MailItem[] {

@@ -14,7 +14,7 @@ import { TASKS, TASK_GOAL } from './data/tasks';
 import { ITEMS } from './data/items';
 import { SCENES, SPAWNS } from './data/scenes';
 import { Boundary, NoWebGL, isMobile } from './ui/Boundary';
-import { getMail, addMail, removeMail, replyMail, markAllRead, type MailItem } from './engine/mailbox';
+import { getMail, addMail, removeMail, getReplies, setReply, markAllRead, fetchWall, postWall, deleteWall, getVaultCode, type MailItem } from './engine/mailbox';
 import type { Beat, Screen, Speaker } from './engine/types';
 
 /** Forgiving WebGL options so a context is more likely to be granted on mobile Safari. */
@@ -186,10 +186,17 @@ function Chapter4Form({ onClose, onSent }: { onClose: () => void; onSent: () => 
   const [scene, setScene] = useState('');
   const [dialogue, setDialogue] = useState('');
   const [sent, setSent] = useState(false);
-  const submit = () => {
-    if (!scene.trim() && !dialogue.trim()) return;
+  const [sending, setSending] = useState(false);
+  const [shared, setShared] = useState(false);
+  const submit = async () => {
+    if ((!scene.trim() && !dialogue.trim()) || sending) return;
+    setSending(true);
+    // always keep a copy on this device; also try to post to the shared wall
     addMail(scene.trim(), dialogue.trim());
+    const wall = await postWall(scene.trim(), dialogue.trim());
+    setShared(!!wall);
     onSent();
+    setSending(false);
     setSent(true);
   };
   return (
@@ -198,7 +205,7 @@ function Chapter4Form({ onClose, onSent }: { onClose: () => void; onSent: () => 
         {sent ? (
           <>
             <h2>Sent! 🍍💌</h2>
-            <p>Your Chapter 4 idea landed in the mailbox. Thank you! The cat is very excited (obviously).</p>
+            <p>{shared ? 'Your idea is up on the shared wall — everyone will see it! The cat is very excited (obviously).' : 'Saved to this device’s mailbox! (The shared wall isn’t set up yet, so it will stay on this device for now.)'}</p>
             <div className="col" style={{ gap: 10 }}>
               <button className="btn primary" onClick={() => { setScene(''); setDialogue(''); setSent(false); }}>Write another</button>
               <button className="btn" onClick={onClose}>Done</button>
@@ -207,14 +214,13 @@ function Chapter4Form({ onClose, onSent }: { onClose: () => void; onSent: () => 
         ) : (
           <>
             <h2>Help make Chapter 4 ✏️</h2>
-            <p style={{ marginTop: -6, opacity: 0.8 }}>Dream up a scene! Describe what happens, then write the dialogue. It gets saved to the mailbox on this device.</p>
-            <p className="dev-note" style={{ textAlign: 'left', margin: '0 0 6px' }}>🍍 This is mainly for the game’s devs — if you’re not one of us, feel free to ignore it!</p>
+            <p style={{ marginTop: -6, opacity: 0.8 }}>Dream up a scene! Describe what happens, then write the dialogue. It goes up on the shared idea wall for everyone to see.</p>
             <label className="form-label">Scene — what happens?</label>
             <textarea className="form-input" rows={3} value={scene} maxLength={2000} placeholder="e.g. The cat discovers Planet Pineapple has a SECRET second moon…" onChange={(e) => setScene(e.target.value)} />
             <label className="form-label">Dialogue</label>
             <textarea className="form-input" rows={6} value={dialogue} maxLength={6000} placeholder={'Narrator: Oh no. Not AGAIN.\nPlayer: *gasps in pineapple*\nLucky: LET\u2019S GO!'} onChange={(e) => setDialogue(e.target.value)} />
             <div className="col" style={{ gap: 10, marginTop: 6 }}>
-              <button className="btn primary big" disabled={!scene.trim() && !dialogue.trim()} onClick={submit}>Send to mailbox 💌</button>
+              <button className="btn primary big" disabled={(!scene.trim() && !dialogue.trim()) || sending} onClick={submit}>{sending ? 'Sending…' : 'Post to the idea wall 💌'}</button>
               <button className="btn" onClick={onClose}>Cancel</button>
             </div>
           </>
@@ -225,18 +231,70 @@ function Chapter4Form({ onClose, onSent }: { onClose: () => void; onSent: () => 
 }
 
 function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: MailItem[]; onChange: (m: MailItem[]) => void }) {
+  // null = still loading; [] / list = shared wall; false = wall unavailable (device-only)
+  const [wall, setWall] = useState<MailItem[] | null | false>(null);
+  const [replies, setRepliesState] = useState<Record<string, string>>(() => getReplies());
+  // spoiler lock — the vault stays closed until the code is entered
+  const [unlocked, setUnlocked] = useState(false);
+  const [code, setCode] = useState('');
+  const [wrong, setWrong] = useState(false);
+  useEffect(() => { if (unlocked) fetchWall().then((w) => setWall(w === null ? false : w)); }, [unlocked]);
+  const tryUnlock = () => {
+    if (code.trim() === getVaultCode()) { setUnlocked(true); setWrong(false); }
+    else { setWrong(true); setCode(''); }
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="modal-back" onClick={onClose}>
+        <div className="panel modal-card" onClick={(e) => e.stopPropagation()}>
+          <h2>🔒 Mailbox Vault</h2>
+          <p style={{ marginTop: -6, opacity: 0.85 }}>Enter the vault code to see the Chapter 4 ideas. (Spoilers live in here!)</p>
+          <input
+            className="form-input" inputMode="numeric" type="password" value={code} autoFocus
+            placeholder="• • • • •" style={{ textAlign: 'center', letterSpacing: '0.3em', fontSize: 22 }}
+            onChange={(e) => { setCode(e.target.value); setWrong(false); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') tryUnlock(); }}
+          />
+          {wrong && <p style={{ color: '#e5484d', fontWeight: 700, margin: '8px 0 0' }}>Nope! Wrong code. 🍍</p>}
+          <div className="col" style={{ gap: 10, marginTop: 10 }}>
+            <button className="btn primary big" onClick={tryUnlock}>Unlock 🔓</button>
+            <button className="btn" onClick={onClose}>Cancel</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const shared = Array.isArray(wall);
+  const list = shared ? (wall as MailItem[]) : mail;
+  const onReply = (id: number, text: string) => setRepliesState(setReply(id, text));
+  const onDelete = (id: number) => {
+    if (shared) {
+      const key = localStorage.getItem('pcph-admin-key') || window.prompt('Enter the dev key to delete from the shared wall:') || '';
+      if (!key) return;
+      localStorage.setItem('pcph-admin-key', key);
+      deleteWall(id, key).then((w) => { if (w) setWall(w); else window.alert('Delete failed — wrong dev key, or the wall isn’t set up for deletes.'); });
+    } else {
+      onChange(removeMail(id));
+    }
+  };
+
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="panel modal-card" onClick={(e) => e.stopPropagation()}>
         <h2>📬 Chapter 4 Mailbox</h2>
-        {mail.length === 0 ? (
+        <p className="dev-note" style={{ textAlign: 'left', margin: '-4px 0 6px' }}>
+          {wall === null ? '…loading the idea wall…' : shared ? '🌍 Shared idea wall — everyone who plays can see these!' : '📵 Showing this device only (the shared wall isn’t set up yet).'}
+        </p>
+        {list.length === 0 ? (
           <p style={{ opacity: 0.8 }}>No ideas yet! Tap “Help make Chapter 4” to send one. 🍍</p>
         ) : (
           <>
-            <p style={{ marginTop: -6, opacity: 0.8 }}>{mail.length} idea{mail.length === 1 ? '' : 's'} so far:</p>
+            <p style={{ marginTop: -6, opacity: 0.8 }}>{list.length} idea{list.length === 1 ? '' : 's'} so far:</p>
             <div className="mail-list">
-              {mail.map((m) => (
-                <MailRow key={m.id} m={m} onChange={onChange} />
+              {list.map((m) => (
+                <MailRow key={m.id} m={m} reply={replies[String(m.id)]} onReply={onReply} onDelete={onDelete} />
               ))}
             </div>
           </>
@@ -248,31 +306,31 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
 }
 
 /** One idea in the mailbox, with a reply box the dev can type back into. */
-function MailRow({ m, onChange }: { m: MailItem; onChange: (mm: MailItem[]) => void }) {
+function MailRow({ m, reply, onReply, onDelete }: { m: MailItem; reply?: string; onReply: (id: number, text: string) => void; onDelete: (id: number) => void }) {
   const [replying, setReplying] = useState(false);
-  const [text, setText] = useState(m.reply || '');
-  const saveReply = () => { onChange(replyMail(m.id, text)); setReplying(false); };
+  const [text, setText] = useState(reply || '');
+  const saveReply = () => { onReply(m.id, text); setReplying(false); };
   return (
     <div className="mail-item">
-      <div className="mail-scene">{m.scene || '(no scene)'}</div>
+      <div className="mail-scene">{m.scene || '(no scene)'}{m.name ? ` — ${m.name}` : ''}</div>
       {m.dialogue && <pre className="mail-dialogue">{m.dialogue}</pre>}
-      {m.reply && !replying && (
-        <div className="mail-reply"><b>Your reply:</b> {m.reply}</div>
+      {reply && !replying && (
+        <div className="mail-reply"><b>Your reply:</b> {reply}</div>
       )}
       {replying && (
         <div className="mail-reply-edit">
           <textarea className="form-input" rows={2} value={text} maxLength={1000} placeholder="Write a reply…" onChange={(e) => setText(e.target.value)} />
           <div className="mail-reply-btns">
             <button className="btn primary" onClick={saveReply}>Save reply</button>
-            <button className="btn ghost" onClick={() => { setText(m.reply || ''); setReplying(false); }}>Cancel</button>
+            <button className="btn ghost" onClick={() => { setText(reply || ''); setReplying(false); }}>Cancel</button>
           </div>
         </div>
       )}
       <div className="mail-foot">
         <span>{new Date(m.at).toLocaleDateString()}</span>
         <span className="mail-foot-btns">
-          {!replying && <button className="btn ghost mail-del" onClick={() => setReplying(true)}>{m.reply ? '✏️ Edit reply' : '💬 Reply'}</button>}
-          <button className="btn ghost mail-del" onClick={() => onChange(removeMail(m.id))}>🗑 Delete</button>
+          {!replying && <button className="btn ghost mail-del" onClick={() => setReplying(true)}>{reply ? '✏️ Edit reply' : '💬 Reply'}</button>}
+          <button className="btn ghost mail-del" onClick={() => onDelete(m.id)}>🗑 Delete</button>
         </span>
       </div>
     </div>
