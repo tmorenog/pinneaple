@@ -24,13 +24,11 @@ export function getVaultCode(): string {
 export function setVaultCode(code: string): void {
   try { localStorage.setItem(VKEY, code); } catch { /* ignore */ }
 }
-const VOKEY = 'pcph-vault-ok';
-export function isVaultUnlocked(): boolean {
-  try { return localStorage.getItem(VOKEY) === '1'; } catch { return false; }
-}
-export function setVaultUnlocked(): void {
-  try { localStorage.setItem(VOKEY, '1'); } catch { /* ignore */ }
-}
+// Unlock lasts for the current session only: enter the code once per page load, then the
+// mailbox stays open until you refresh. (In-memory on purpose — a refresh asks again.)
+let vaultUnlocked = false;
+export function isVaultUnlocked(): boolean { return vaultUnlocked; }
+export function setVaultUnlocked(): void { vaultUnlocked = true; }
 
 /* ---- shared idea wall (optional Vercel KV backend; falls back to device-only) ---- */
 
