@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { isMobile } from '../ui/Boundary';
-import { useGame, game, catXform, moveInput } from '../store/game';
+import { useGame, game, catXform, moveInput, cameraCtl } from '../store/game';
 import { SCENES, SHOTS } from '../data/scenes';
 import { KittyCat, KCOATS } from '../characters/KittyCat';
 import { LivingRoom, Kitchen, Bedroom, Bathroom } from './House';
@@ -47,6 +47,17 @@ function CameraRig() {
         pos.x += fx;
         tgt.x += fx;
       }
+      // player camera rotation (free-roam only): orbit the camera around the look target,
+      // clamped so you can look around without spinning behind the open-fronted room.
+      if (!st.busy && !st.overlay) {
+        const range = (st.progress.scene === 'town' || st.progress.scene === 'festival') ? 0.8 : 0.55;
+        cameraCtl.yaw = THREE.MathUtils.clamp(cameraCtl.yaw + cameraCtl.spin * dt * 1.1, -range, range);
+      }
+      if (cameraCtl.yaw !== 0) {
+        const off = pos.clone().sub(tgt);
+        const a = cameraCtl.yaw, cos = Math.cos(a), sin = Math.sin(a);
+        pos = tgt.clone().add(new THREE.Vector3(off.x * cos - off.z * sin, off.y, off.x * sin + off.z * cos));
+      }
     }
     const k = first.current ? 1 : 1 - Math.exp(-3.2 * dt);
     first.current = false;
@@ -61,9 +72,11 @@ function CameraRig() {
     }
     camera.lookAt(target.current);
   });
-  // snap the camera when the location changes
+  // snap the camera when the location changes; reset the player's orbit per scene
   useMemo(() => {
     first.current = true;
+    cameraCtl.yaw = 0;
+    cameraCtl.spin = 0;
   }, [scene]);
   return null;
 }
@@ -82,7 +95,9 @@ function PlayerController() {
     const canSteer = !st.busy && !st.overlay && !st.minigame && !st.shot;
     if (canSteer && (mix !== 0 || miz !== 0)) {
       if (st.walkTarget) useGame.setState({ walkTarget: null, walkResolve: null });
-      let vx = mix, vz = miz;
+      // rotate the input by the camera yaw so "forward" always means into the screen
+      const a = cameraCtl.yaw, c = Math.cos(a), s = Math.sin(a);
+      let vx = mix * c - miz * s, vz = mix * s + miz * c;
       const mag = Math.hypot(vx, vz);
       if (mag > 1) { vx /= mag; vz /= mag; }
       const sp = st.walkSpeed * (mag > 0.98 ? 1 : Math.max(0.35, mag)); // joystick is analog

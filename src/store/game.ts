@@ -44,6 +44,10 @@ export const catXform = { x: 0, y: 0, z: 0, rot: 0, moving: false, speed: 0 };
  *  When active, it drives the cat directly and overrides tap-to-walk. */
 export const moveInput = { x: 0, z: 0, keyx: 0, keyz: 0, joyx: 0, joyz: 0 };
 
+/** Player camera control for free-roam: `yaw` orbits the camera around the look target,
+ *  `spin` (-1/0/+1) is set while a rotate button or Q/E key is held. Reset per scene. */
+export const cameraCtl = { yaw: 0, spin: 0 };
+
 export interface Toast {
   id: number;
   text: string;

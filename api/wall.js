@@ -28,12 +28,26 @@ export default async function handler(req, res) {
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+      // reply to an existing idea — everyone (incl. the original poster) sees it
+      if (body.action === 'reply') {
+        const text = clean(body.text, 1000);
+        const id = Number(body.id || 0);
+        if (!text) return res.status(400).json({ error: 'empty' });
+        const items = (await kv.get(KEY)) || [];
+        const it = items.find((m) => m.id === id);
+        if (!it) return res.status(404).json({ error: 'not-found' });
+        it.replies = Array.isArray(it.replies) ? it.replies : [];
+        it.replies.push({ text, at: Date.now() });
+        if (it.replies.length > 50) it.replies = it.replies.slice(-50);
+        await kv.set(KEY, items);
+        return res.status(200).json({ items });
+      }
       const scene = clean(body.scene, 500);
       const dialogue = clean(body.dialogue, 2000);
       const name = clean(body.name, 40);
       if (!scene && !dialogue) return res.status(400).json({ error: 'empty' });
       const items = (await kv.get(KEY)) || [];
-      const item = { id: Date.now() + Math.floor(Math.random() * 1000), scene, dialogue, name, at: Date.now() };
+      const item = { id: Date.now() + Math.floor(Math.random() * 1000), scene, dialogue, name, at: Date.now(), replies: [] };
       items.unshift(item);
       if (items.length > MAX) items.length = MAX;
       await kv.set(KEY, items);

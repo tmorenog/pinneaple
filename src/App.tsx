@@ -2,7 +2,7 @@
 // cat menu / pause), transitions, and the Chapter 1 Complete + Chapter 2 Coming Soon screens.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { useGame, game, catXform, moveInput } from './store/game';
+import { useGame, game, catXform, moveInput, cameraCtl } from './store/game';
 import { World } from './scenes/World';
 import { KittyCat, KCOATS, type Xform } from './characters/KittyCat';
 import { audio } from './engine/audio';
@@ -14,7 +14,7 @@ import { TASKS, TASK_GOAL } from './data/tasks';
 import { ITEMS } from './data/items';
 import { SCENES, SPAWNS } from './data/scenes';
 import { Boundary, NoWebGL, isMobile } from './ui/Boundary';
-import { getMail, addMail, removeMail, getReplies, setReply, markAllRead, fetchWall, postWall, deleteWall, getVaultCode, type MailItem } from './engine/mailbox';
+import { getMail, addMail, removeMail, getReplies, setReply, markAllRead, fetchWall, postWall, postReply, deleteWall, getVaultCode, isVaultUnlocked, setVaultUnlocked, type MailItem } from './engine/mailbox';
 import type { Beat, Screen, Speaker } from './engine/types';
 
 /** Forgiving WebGL options so a context is more likely to be granted on mobile Safari. */
@@ -234,13 +234,13 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
   // null = still loading; [] / list = shared wall; false = wall unavailable (device-only)
   const [wall, setWall] = useState<MailItem[] | null | false>(null);
   const [replies, setRepliesState] = useState<Record<string, string>>(() => getReplies());
-  // spoiler lock — the vault stays closed until the code is entered
-  const [unlocked, setUnlocked] = useState(false);
+  // spoiler lock — the vault stays closed until the code is entered once per device
+  const [unlocked, setUnlocked] = useState(() => isVaultUnlocked());
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
   useEffect(() => { if (unlocked) fetchWall().then((w) => setWall(w === null ? false : w)); }, [unlocked]);
   const tryUnlock = () => {
-    if (code.trim() === getVaultCode()) { setUnlocked(true); setWrong(false); }
+    if (code.trim() === getVaultCode()) { setVaultUnlocked(); setUnlocked(true); setWrong(false); }
     else { setWrong(true); setCode(''); }
   };
 
@@ -268,7 +268,14 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
 
   const shared = Array.isArray(wall);
   const list = shared ? (wall as MailItem[]) : mail;
-  const onReply = (id: number, text: string) => setRepliesState(setReply(id, text));
+  const onReply = (id: number, text: string) => {
+    if (!text.trim()) return;
+    if (shared) {
+      postReply(id, text.trim()).then((w) => { if (w) setWall(w); else window.alert('Couldn’t post the reply — try again in a moment.'); });
+    } else {
+      setRepliesState(setReply(id, text));
+    }
+  };
   const onDelete = (id: number) => {
     if (shared) {
       const key = localStorage.getItem('pcph-admin-key') || window.prompt('Enter the dev key to delete from the shared wall:') || '';
@@ -294,7 +301,7 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
             <p style={{ marginTop: -6, opacity: 0.8 }}>{list.length} idea{list.length === 1 ? '' : 's'} so far:</p>
             <div className="mail-list">
               {list.map((m) => (
-                <MailRow key={m.id} m={m} reply={replies[String(m.id)]} onReply={onReply} onDelete={onDelete} />
+                <MailRow key={m.id} m={m} shared={shared} reply={replies[String(m.id)]} onReply={onReply} onDelete={onDelete} />
               ))}
             </div>
           </>
@@ -305,31 +312,44 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
   );
 }
 
-/** One idea in the mailbox, with a reply box the dev can type back into. */
-function MailRow({ m, reply, onReply, onDelete }: { m: MailItem; reply?: string; onReply: (id: number, text: string) => void; onDelete: (id: number) => void }) {
+/** One idea in the mailbox. On the shared wall it shows a reply thread anyone can add to;
+ *  device-only it keeps a single editable reply. */
+function MailRow({ m, shared, reply, onReply, onDelete }: { m: MailItem; shared: boolean; reply?: string; onReply: (id: number, text: string) => void; onDelete: (id: number) => void }) {
   const [replying, setReplying] = useState(false);
-  const [text, setText] = useState(reply || '');
-  const saveReply = () => { onReply(m.id, text); setReplying(false); };
+  const [text, setText] = useState(shared ? '' : (reply || ''));
+  const thread = m.replies || [];
+  const send = () => {
+    if (!text.trim()) return;
+    onReply(m.id, text);
+    if (shared) setText('');            // thread grows; clear the box
+    setReplying(false);
+  };
+  const openReply = () => { setText(shared ? '' : (reply || '')); setReplying(true); };
   return (
     <div className="mail-item">
       <div className="mail-scene">{m.scene || '(no scene)'}{m.name ? ` — ${m.name}` : ''}</div>
       {m.dialogue && <pre className="mail-dialogue">{m.dialogue}</pre>}
-      {reply && !replying && (
+      {shared && thread.length > 0 && (
+        <div className="mail-thread">
+          {thread.map((r, i) => <div key={i} className="mail-reply">💬 {r.text}</div>)}
+        </div>
+      )}
+      {!shared && reply && !replying && (
         <div className="mail-reply"><b>Your reply:</b> {reply}</div>
       )}
       {replying && (
         <div className="mail-reply-edit">
-          <textarea className="form-input" rows={2} value={text} maxLength={1000} placeholder="Write a reply…" onChange={(e) => setText(e.target.value)} />
+          <textarea className="form-input" rows={2} value={text} maxLength={1000} placeholder={shared ? 'Write a reply for everyone…' : 'Write a reply…'} onChange={(e) => setText(e.target.value)} />
           <div className="mail-reply-btns">
-            <button className="btn primary" onClick={saveReply}>Save reply</button>
-            <button className="btn ghost" onClick={() => { setText(reply || ''); setReplying(false); }}>Cancel</button>
+            <button className="btn primary" onClick={send}>{shared ? 'Send reply' : 'Save reply'}</button>
+            <button className="btn ghost" onClick={() => { setText(shared ? '' : (reply || '')); setReplying(false); }}>Cancel</button>
           </div>
         </div>
       )}
       <div className="mail-foot">
         <span>{new Date(m.at).toLocaleDateString()}</span>
         <span className="mail-foot-btns">
-          {!replying && <button className="btn ghost mail-del" onClick={() => setReplying(true)}>{reply ? '✏️ Edit reply' : '💬 Reply'}</button>}
+          {!replying && <button className="btn ghost mail-del" onClick={openReply}>{shared ? '💬 Reply' : (reply ? '✏️ Edit reply' : '💬 Reply')}</button>}
           <button className="btn ghost mail-del" onClick={() => onDelete(m.id)}>🗑 Delete</button>
         </span>
       </div>
@@ -770,16 +790,18 @@ function Game() {
       const right = keys.has('d') || keys.has('arrowright');
       moveInput.keyx = (right ? 1 : 0) - (left ? 1 : 0);
       moveInput.keyz = (down ? 1 : 0) - (up ? 1 : 0); // forward (into screen) = -z
+      // Q / E orbit the camera
+      cameraCtl.spin = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
     };
     const isField = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (!/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/.test(k) || isField(e.target)) return;
+      if (!/^(w|a|s|d|q|e|arrowup|arrowdown|arrowleft|arrowright)$/.test(k) || isField(e.target)) return;
       e.preventDefault();
       keys.add(k); apply();
     };
     const up = (e: KeyboardEvent) => { keys.delete(e.key.toLowerCase()); apply(); };
-    const clear = () => { keys.clear(); moveInput.keyx = 0; moveInput.keyz = 0; };
+    const clear = () => { keys.clear(); moveInput.keyx = 0; moveInput.keyz = 0; cameraCtl.spin = 0; };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', clear);
@@ -806,6 +828,7 @@ function Game() {
         <Toasts />
         <MinigameHud />
         <MoveJoystick show={interactive} />
+        <CameraButtons show={interactive} />
         {bubble && <div className="cat-bubble">{bubble}</div>}
         <div className="dialogue-wrap">
           <Choices />
@@ -896,6 +919,24 @@ function MoveJoystick({ show }: { show: boolean }) {
       onPointerCancel={onUp}
     >
       <div ref={knobRef} className="joystick-knob" />
+    </div>
+  );
+}
+
+/** Rotate-the-camera buttons (press and hold). Works on touch and mouse. */
+function CameraButtons({ show }: { show: boolean }) {
+  const hold = (dir: number) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    cameraCtl.spin = dir;
+  };
+  const release = () => { cameraCtl.spin = 0; };
+  return (
+    <div className="cam-btns" style={{ opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none' }}>
+      <button className="cam-btn" title="Rotate left (Q)" aria-label="Rotate camera left"
+        onPointerDown={hold(-1)} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}>↺</button>
+      <button className="cam-btn" title="Rotate right (E)" aria-label="Rotate camera right"
+        onPointerDown={hold(1)} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}>↻</button>
     </div>
   );
 }

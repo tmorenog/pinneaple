@@ -7,8 +7,10 @@ export interface MailItem {
   at: number;
   read?: boolean;
   name?: string;
-  /** A reply the dev typed back to this idea (saved on this device). */
+  /** A reply the dev typed back to this idea (device-only fallback). */
   reply?: string;
+  /** Shared replies on the idea wall — everyone (incl. the original poster) sees these. */
+  replies?: { text: string; at: number }[];
 }
 
 const KEY = 'pcph-mailbox-v1';
@@ -21,6 +23,13 @@ export function getVaultCode(): string {
 }
 export function setVaultCode(code: string): void {
   try { localStorage.setItem(VKEY, code); } catch { /* ignore */ }
+}
+const VOKEY = 'pcph-vault-ok';
+export function isVaultUnlocked(): boolean {
+  try { return localStorage.getItem(VOKEY) === '1'; } catch { return false; }
+}
+export function setVaultUnlocked(): void {
+  try { localStorage.setItem(VOKEY, '1'); } catch { /* ignore */ }
 }
 
 /* ---- shared idea wall (optional Vercel KV backend; falls back to device-only) ---- */
@@ -49,6 +58,23 @@ export async function postWall(scene: string, dialogue: string): Promise<MailIte
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ scene, dialogue }),
+    });
+    if (!r.ok) { if (r.status === 503) wallOff = true; return null; }
+    const data = await r.json();
+    return Array.isArray(data.items) ? data.items : [];
+  } catch {
+    return null;
+  }
+}
+
+/** Add a reply to an idea on the shared wall (everyone sees it). Returns the new list or null. */
+export async function postReply(id: number, text: string): Promise<MailItem[] | null> {
+  if (wallOff) return null;
+  try {
+    const r = await fetch('/api/wall', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'reply', id, text }),
     });
     if (!r.ok) { if (r.status === 503) wallOff = true; return null; }
     const data = await r.json();
