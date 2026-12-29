@@ -19,9 +19,13 @@ export async function intro(s: ScriptAPI) {
   s.sfx('sparkle');
   await s.n('Wait… what’s that?', 'curious');
   await s.n('That’s rather odd, but no big deal.', 'calm');
-  // a pineapple cat toy is sitting right there
-  s.shot(null);
+  // zoom out a little to take in the surroundings…
+  s.shot('reveal');
+  await s.wait(700);
   await s.n('Maybe the cat just likes pineapples.', 'calm');
+  // …then pull all the way back to reveal the whole pineapple-stuffed room
+  s.shot(null);
+  await s.wait(800);
   // …and a pineapple tissue box. And a pineapple rug. And a pineapple everything.
   await s.n('THIS IS GETTING OUT OF HAND.', 'annoyed');
   s.objective(`Do ${TASK_GOAL} cat things, then open the Mysterious Door. (0 / ${TASK_GOAL})`);

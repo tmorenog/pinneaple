@@ -511,6 +511,9 @@ export function Chapter2Actors() {
       {scene === 'living' && tiny && <TinyRoller />}
 
       {/* ---- town cutscene actors ---- */}
+      {scene === 'town' && lucky && (
+        <group position={[0.9, 0, 1.2]} rotation={[0, -0.3, 0]}><Lucky mood="happy" /></group>
+      )}
       {scene === 'town' && picnic && <PicnicBasket />}
       {scene === 'town' && crow && <Crow />}
 

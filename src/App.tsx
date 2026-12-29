@@ -14,6 +14,7 @@ import { TASKS, TASK_GOAL } from './data/tasks';
 import { ITEMS } from './data/items';
 import { SCENES, SPAWNS } from './data/scenes';
 import { Boundary, NoWebGL, isMobile } from './ui/Boundary';
+import { getMail, addMail, removeMail, markAllRead, type MailItem } from './engine/mailbox';
 import type { Beat, Screen, Speaker } from './engine/types';
 
 /** Forgiving WebGL options so a context is more likely to be granted on mobile Safari. */
@@ -114,9 +115,34 @@ function MainMenu() {
     setScreen('game');
   };
 
+  // help-make-Chapter-4 mailbox
+  const [modal, setModal] = useState<null | 'ch4' | 'mail'>(null);
+  const [mail, setMail] = useState<MailItem[]>(() => getMail());
+  const mailUnread = mail.filter((m) => !m.read).length;
+
+  // pet the menu cat: purr + a floating heart
+  const petRef = useRef<HTMLImageElement>(null);
+  const petCount = useRef(0);
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
+  const pet = (e: React.PointerEvent) => {
+    audio.unlock();
+    const r = e.currentTarget.getBoundingClientRect();
+    const id = Date.now() + Math.random();
+    const h = { id, x: e.clientX - r.left, y: e.clientY - r.top };
+    setHearts((hs) => [...hs, h]);
+    setTimeout(() => setHearts((hs) => hs.filter((k) => k.id !== id)), 950);
+    petCount.current += 1;
+    if (petCount.current % 4 === 0) audio.meow(1.1); else audio.purr(0.8);
+    const el = petRef.current;
+    if (el) { el.classList.remove('petting'); void el.offsetWidth; el.classList.add('petting'); }
+  };
+
   return (
     <div className="screen menu-bg">
-      <div className="hero-canvas"><img className="hero-art" src="/menu-cat.jpg" alt="The Pineapple Cat in its pineapple hat" draggable={false} /></div>
+      <div className="hero-canvas">
+        <img ref={petRef} className="hero-art" src="/menu-cat.jpg" alt="The Pineapple Cat in its pineapple hat" title="pet me!" draggable={false} onPointerDown={pet} />
+        {hearts.map((h) => <span key={h.id} className="pet-heart" style={{ left: h.x, top: h.y }}>💛</span>)}
+      </div>
       <div className="logo">
         <h1 className="title-font">PINEAPPLE CAT<br /><span className="l2">PINEAPPLE HAT</span></h1>
         <div className="sub">A silly story about a cat, a hat, and a problem.</div>
@@ -139,6 +165,88 @@ function MainMenu() {
         )}
         <button className="btn big" onClick={() => setScreen('chapters')}>Chapters</button>
         <button className="btn big" onClick={() => setScreen('settings')}>Settings</button>
+        <div className="menu-mini-row">
+          <button className="btn mint" onClick={() => setModal('ch4')}>✏️ Help make Chapter 4</button>
+          <button className="btn mail-btn" onClick={() => { setModal('mail'); }}>
+            📬 Mailbox
+            {mailUnread > 0 && <span className="mail-badge">{mailUnread}</span>}
+          </button>
+        </div>
+      </div>
+      {modal === 'ch4' && <Chapter4Form onClose={() => setModal(null)} onSent={() => { setMail(getMail()); }} />}
+      {modal === 'mail' && <MailboxView onClose={() => { setModal(null); setMail(markAllRead()); }} mail={mail} onChange={setMail} />}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- help make Chapter 4 */
+
+function Chapter4Form({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {
+  const [scene, setScene] = useState('');
+  const [dialogue, setDialogue] = useState('');
+  const [sent, setSent] = useState(false);
+  const submit = () => {
+    if (!scene.trim() && !dialogue.trim()) return;
+    addMail(scene.trim(), dialogue.trim());
+    onSent();
+    setSent(true);
+  };
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="panel modal-card" onClick={(e) => e.stopPropagation()}>
+        {sent ? (
+          <>
+            <h2>Sent! 🍍💌</h2>
+            <p>Your Chapter 4 idea landed in the mailbox. Thank you! The cat is very excited (obviously).</p>
+            <div className="col" style={{ gap: 10 }}>
+              <button className="btn primary" onClick={() => { setScene(''); setDialogue(''); setSent(false); }}>Write another</button>
+              <button className="btn" onClick={onClose}>Done</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2>Help make Chapter 4 ✏️</h2>
+            <p style={{ marginTop: -6, opacity: 0.8 }}>Dream up a scene! Describe what happens, then write the dialogue. It gets saved to the mailbox.</p>
+            <label className="form-label">Scene — what happens?</label>
+            <textarea className="form-input" rows={3} value={scene} maxLength={2000} placeholder="e.g. The cat discovers Planet Pineapple has a SECRET second moon…" onChange={(e) => setScene(e.target.value)} />
+            <label className="form-label">Dialogue</label>
+            <textarea className="form-input" rows={6} value={dialogue} maxLength={6000} placeholder={'Narrator: Oh no. Not AGAIN.\nPlayer: *gasps in pineapple*\nLucky: LET\u2019S GO!'} onChange={(e) => setDialogue(e.target.value)} />
+            <div className="col" style={{ gap: 10, marginTop: 6 }}>
+              <button className="btn primary big" disabled={!scene.trim() && !dialogue.trim()} onClick={submit}>Send to mailbox 💌</button>
+              <button className="btn" onClick={onClose}>Cancel</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: MailItem[]; onChange: (m: MailItem[]) => void }) {
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="panel modal-card" onClick={(e) => e.stopPropagation()}>
+        <h2>📬 Chapter 4 Mailbox</h2>
+        {mail.length === 0 ? (
+          <p style={{ opacity: 0.8 }}>No ideas yet! Tap “Help make Chapter 4” to send one. 🍍</p>
+        ) : (
+          <>
+            <p style={{ marginTop: -6, opacity: 0.8 }}>{mail.length} idea{mail.length === 1 ? '' : 's'} so far:</p>
+            <div className="mail-list">
+              {mail.map((m) => (
+                <div key={m.id} className="mail-item">
+                  <div className="mail-scene">{m.scene || '(no scene)'}</div>
+                  {m.dialogue && <pre className="mail-dialogue">{m.dialogue}</pre>}
+                  <div className="mail-foot">
+                    <span>{new Date(m.at).toLocaleDateString()}</span>
+                    <button className="btn ghost mail-del" onClick={() => onChange(removeMail(m.id))}>🗑 Delete</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        <button className="btn big" style={{ marginTop: 10 }} onClick={onClose}>Close</button>
       </div>
     </div>
   );
@@ -525,6 +633,7 @@ function Game() {
   const beat = useGame((s) => s.progress.beat);
   const hover = useGame((s) => s.hover);
   const bubble = useGame((s) => s.catBubble);
+  const crack = useGame((s) => !!s.stage.screenCrack);
   const iris = useGame((s) => s.iris);
   const busy = useGame((s) => s.busy);
   const line = useGame((s) => s.line);
@@ -594,7 +703,7 @@ function Game() {
 
   const interactive = !busy && !line;
   return (
-    <div className="fill">
+    <div className={`fill${hover && interactive ? ' pointing' : ''}`}>
       <Boundary fallback={(err) => <NoWebGL error={err} />}><World /></Boundary>
       <ConfettiLayer />
       <div className="hud">
@@ -619,7 +728,35 @@ function Game() {
         </div>
       </div>
       <Overlays />
+      {crack && <ScreenCrack />}
       <div className={`iris ${iris}`} />
+    </div>
+  );
+}
+
+/** A cracked-glass overlay — the cat booped the narrator's "screen" and broke the 4th wall. */
+function ScreenCrack() {
+  return (
+    <div className="screen-crack" aria-hidden>
+      <svg viewBox="0 0 1000 620" preserveAspectRatio="none">
+        <g className="crack-lines" stroke="#ffffff" fill="none" strokeLinecap="round">
+          {/* impact point ~ center, jagged shards radiating out */}
+          <path d="M498 300 L470 250 L430 210 L372 150 L300 70 L250 0" strokeWidth="3.5" />
+          <path d="M502 300 L540 258 L585 232 L660 190 L740 120 L820 40 L880 0" strokeWidth="3.5" />
+          <path d="M500 306 L472 360 L452 420 L430 520 L418 620" strokeWidth="3.5" />
+          <path d="M504 304 L560 352 L612 392 L700 470 L800 560 L870 620" strokeWidth="3" />
+          <path d="M496 302 L430 318 L350 330 L220 352 L80 372 L0 384" strokeWidth="3" />
+          <path d="M506 300 L580 300 L680 296 L820 290 L1000 286" strokeWidth="3" />
+          <path d="M498 300 L452 220 L380 180 L300 180 L250 150" strokeWidth="2" opacity="0.8" />
+          <path d="M502 300 L560 220 L640 210 L720 240" strokeWidth="2" opacity="0.8" />
+          <path d="M499 301 L440 400 L360 440 L280 500" strokeWidth="2" opacity="0.8" />
+          {/* little rings at the impact */}
+          <circle cx="500" cy="301" r="16" strokeWidth="3" />
+          <circle cx="500" cy="301" r="34" strokeWidth="1.5" opacity="0.7" />
+          <circle cx="500" cy="301" r="60" strokeWidth="1" opacity="0.5" />
+        </g>
+      </svg>
+      <div className="crack-boop">🐾</div>
     </div>
   );
 }

@@ -394,6 +394,7 @@ function Talk({ label, position, lines, walk }: { label: string; position: [numb
 /* ================================================================== TOWN */
 
 export function Town() {
+  const chapter = useGame((s) => s.progress.chapter ?? 1);
   return (
     <group>
       {/* ---- sky & distance ---- */}
@@ -468,15 +469,19 @@ export function Town() {
         </group>
       ))}
 
-      {/* Lucky the dog, hanging around */}
-      <group position={[0.8, 0, 1.4]} rotation={[0, -0.4, 0]}>
-        <Lucky mood="happy" />
-      </group>
-      <Talk label="Lucky" position={[0.8, 0, 1.4]} walk={[0, 1.4]} lines={async (s) => {
-        await s.say('lucky', 'Oh hey, hey, HEY! A cat! Do you like my tie? It is a pineapple. I have to wear it. I do not get a say.', { mood: 'calm' });
-        await s.cat('I would die for that tie.', 'Mrow!', 'sparkle');
-        await s.say('lucky', 'You can HAVE it. Please. Take the tie. ...No? Okay. We stay friends anyway!', { mood: 'calm' });
-      }} />
+      {/* Lucky the dog, hanging around (Chapter 1 only — Chapter 2 stages its own Lucky) */}
+      {chapter === 1 && (
+        <>
+          <group position={[0.8, 0, 1.4]} rotation={[0, -0.4, 0]}>
+            <Lucky mood="happy" />
+          </group>
+          <Talk label="Lucky" position={[0.8, 0, 1.4]} walk={[0, 1.4]} lines={async (s) => {
+            await s.say('lucky', 'Oh hey, hey, HEY! A cat! Do you like my tie? It is a pineapple. I have to wear it. I do not get a say.', { mood: 'calm' });
+            await s.cat('I would die for that tie.', 'Mrow!', 'sparkle');
+            await s.say('lucky', 'You can HAVE it. Please. Take the tie. ...No? Okay. We stay friends anyway!', { mood: 'calm' });
+          }} />
+        </>
+      )}
 
       {/* signpost: festival this way */}
       <group position={[7.6, 0, 0.8]}>

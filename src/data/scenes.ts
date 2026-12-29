@@ -57,6 +57,7 @@ export interface Shot {
 /** Named camera shots used by cutscenes. 'cat' (close on the cat) works everywhere. */
 export const SHOTS: Partial<Record<SceneId, Record<string, Shot>>> = {
   living: {
+    reveal: { pos: [-0.8, 3.2, 5.4], target: [-1.2, 0.8, -0.4], fov: 38 },
     window: { pos: [-2.2, 2.4, 2.6], target: [-3.3, 1.3, -2.2], fov: 34 },
     door: { pos: [0.6, 2.6, 4.6], target: [0.6, 1.5, -2.6], fov: 34 },
     table: { pos: [-0.6, 2.6, 3.8], target: [-1.2, 0.6, 0.2], fov: 34 },

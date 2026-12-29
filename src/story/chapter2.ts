@@ -37,9 +37,10 @@ async function homeScene(s: ScriptAPI) {
 
 async function luckyScene(s: ScriptAPI) {
   await s.goto('town', 'living');
+  s.stage('ch2lucky', true); // Chapter 2 stages its own Lucky (the Chapter 1 one is hidden)
   s.objective('Go outside to meet Lucky');
   await s.wait(350);
-  await s.walk(0.4, 1.5);
+  await s.walk(0.0, 1.9); // stand just in front of Lucky
   s.shot('lucky');
   await s.say('lucky', 'I knew you would come back! I’m going to the museum tomorrow. Are you going?', { mood: 'calm' });
   const pick = await s.choose([
@@ -69,6 +70,7 @@ async function luckyScene(s: ScriptAPI) {
   await s.act('*licks their pineapple hat*', 'groom');
   await s.n('Maybe not…', 'defeated');
   s.stage('crow', false);
+  s.stage('ch2lucky', false); // Lucky heads home too; the cat goes home alone
   // head home for the night before the big museum trip
   await s.goto('living', 'town');
   await s.wait(300);

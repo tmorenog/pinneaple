@@ -121,6 +121,23 @@ async function starScene(s: ScriptAPI) {
   await s.n('HOW DID IT GET WORSE!!!', 'furious', true);
   await s.n('*the narrator suddenly takes control*', 'shocked');
   await s.n('WAIT! WHY DO I CHOOSE?! WELL, I CHOOSE TO END THIS MADNESS!', 'furious', true);
+  // 4th-wall break: let the player boop the narrator's screen
+  const fw = await s.choose([
+    { text: 'Boop the screen 🐾', sub: '(break the fourth wall)' },
+    { text: 'Let the narrator have this one', sub: '(…for now)' },
+  ]);
+  if (fw === 0) {
+    s.shot('cat');
+    await s.act('*leans alllll the way in and boops the glass with one cold little nose*', 'paw');
+    s.sfx('pop');
+    s.shake(0.7);
+    s.stage('screenCrack', true); // CRACK — right across the narrator's screen
+    await s.wait(250);
+    await s.n('DID YOU JUST— THAT IS MY SIDE OF THE GLASS! YOU CRACKED THE SCREEN!', 'furious', true);
+    await s.n('I do not have a face and I STILL felt that.', 'defeated');
+  } else {
+    await s.n('Thank you. A rare moment of restraint.', 'calm');
+  }
   // fade to black
   s.shot('cat');
   s.shake(0.6);
@@ -238,6 +255,7 @@ async function ending(s: ScriptAPI) {
   s.stage('levitate', 0);
   s.stage('c3lucky', false);
   s.stage('c3star', false);
+  s.stage('screenCrack', false);
   await s.wait(150);
   s.screen('complete');
 }
