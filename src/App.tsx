@@ -883,6 +883,36 @@ function Game() {
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', clear); clear(); };
   }, []);
 
+  // Roblox-style drag-to-look: right-mouse drag (desktop) or finger drag (mobile) on the 3D
+  // view orbits the camera. Left click stays click-to-walk, and a plain tap still walks.
+  useEffect(() => {
+    let dragging = false, pid = -1, lastX = 0;
+    const canDrag = () => { const g = game(); return g.screen === 'game' && !g.busy && !g.line && !g.overlay && !g.minigame; };
+    const onCanvas = (t: EventTarget | null) => t instanceof HTMLElement && t.tagName === 'CANVAS';
+    const dn = (e: PointerEvent) => {
+      if (!onCanvas(e.target) || !canDrag()) return;
+      if (e.pointerType !== 'touch' && e.button !== 2) return; // desktop: right-drag only
+      dragging = true; pid = e.pointerId; lastX = e.clientX;
+    };
+    const mv = (e: PointerEvent) => {
+      if (!dragging || e.pointerId !== pid) return;
+      const dx = e.clientX - lastX; lastX = e.clientX;
+      cameraCtl.yaw += dx * 0.006;
+    };
+    const end = (e: PointerEvent) => { if (e.pointerId === pid) { dragging = false; pid = -1; } };
+    const ctx = (e: MouseEvent) => { if (onCanvas(e.target)) e.preventDefault(); };
+    window.addEventListener('pointerdown', dn);
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('contextmenu', ctx);
+    return () => {
+      window.removeEventListener('pointerdown', dn); window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+      window.removeEventListener('contextmenu', ctx);
+    };
+  }, []);
+
   const interactive = !busy && !line;
   return (
     <div className={`fill${hover && interactive ? ' pointing' : ''}`}>
@@ -1183,7 +1213,7 @@ export function App() {
   // lightweight debug/test hook (harmless; this is a client-only game)
   useEffect(() => {
     (window as unknown as { PCPH?: unknown }).PCPH = {
-      game, run, beginAdventure, beginChapter2, resumeChapter2, chapter2HeadHome, beginChapter3, resumeChapter3, catXform, moveInput,
+      game, run, beginAdventure, beginChapter2, resumeChapter2, chapter2HeadHome, beginChapter3, resumeChapter3, catXform, moveInput, cameraCtl,
       completeAllTasks: () => game().setProgress((p) => ({ ...p, tasks: TASKS.map((t) => t.id), deeds: TASKS.length, beat: 'house' })),
     };
   }, []);
