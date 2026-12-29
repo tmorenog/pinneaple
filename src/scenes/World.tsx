@@ -103,6 +103,8 @@ function PlayerController() {
     catXform.z += (dz / d) * step;
     catXform.moving = true;
     catXform.speed = sp;
+    // the cat wakes up the moment it starts walking
+    if (st.catEmote === 'sleep') useGame.setState({ catEmote: 'idle' });
     const want = Math.atan2(dx, dz);
     let dr = want - catXform.rot;
     while (dr > Math.PI) dr -= Math.PI * 2;

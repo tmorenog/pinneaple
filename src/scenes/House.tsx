@@ -737,17 +737,15 @@ export function LivingRoom() {
       <Part geo="rbox" args={[0.8, 0.03, 0.5, 0.06]} color={P.pine} map={pineappleTexture()} position={[-2.5, 0.02, 0.6]} rotation={[0, Math.PI / 2, 0]} outline={false} />
 
       {/* ===================== EVEN MORE PINEAPPLE STUFF ===================== */}
-      {/* hanging pineapple ornaments, strung all the way up to the ceiling trim */}
-      {([[0.95, 0.9, 2.5], [-0.1, 1.5, 2.4], [1.7, -0.7, 2.55]] as [number, number, number][]).map(([hx, hz, hy], i) => (
+      {/* hanging pineapple ornaments, tucked near the ceiling on thin short cords (clear of the door) */}
+      {([[1.1, 0.9, 2.95], [-1.35, 1.4, 2.9], [1.7, -0.7, 3.0]] as [number, number, number][]).map(([hx, hz, hy], i) => (
         <group key={`hang${i}`} position={[hx, 0, hz]}>
-          <Part geo="cyl" args={[0.012, 0.012, 3.5 - hy, 6]} color={P.ink} position={[0, (hy + 3.5) / 2, 0]} outline={false} />
-          <group position={[0, hy, 0]}><Pineapple s={0.3} face /></group>
+          <Part geo="cyl" args={[0.006, 0.006, 3.5 - hy, 5]} color="#6b533a" position={[0, (hy + 3.5) / 2, 0]} outline={false} />
+          <group position={[0, hy, 0]}><Pineapple s={0.28} face /></group>
         </group>
       ))}
-      {/* extra floor pineapples tucked into the sparse spots */}
-      <group position={[0.5, 0.16, -1.65]}><Pineapple s={0.36} bob face /></group>
+      {/* a floor pineapple in the sparse front-right */}
       <group position={[1.0, 0.18, 1.6]}><Pineapple s={0.4} bob face /></group>
-      <group position={[-0.1, 0.14, -1.0]}><Pineapple s={0.3} bob face /></group>
       {/* another little stack and a bowl to round it out */}
       <PineStack position={[0.35, 0, 1.75]} s={0.46} />
       <PineBowl position={[2.05, 0, 1.15]} />
@@ -763,11 +761,11 @@ export function LivingRoom() {
       <group position={[0.55, 1.9, -2.42]}><PineArt position={[0, 0, 0]} bg={P.peach} /></group>
 
       {/* ===================== EVEN MORE PINEAPPLE STUFF (round 2) ===================== */}
-      {/* more hanging pineapple ornaments at varied heights */}
-      {([[-1.2, -0.5, 2.45], [0.1, 0.4, 2.35], [1.35, 1.55, 2.5], [-0.55, 1.95, 2.6], [2.05, 0.25, 2.45]] as [number, number, number][]).map(([hx, hz, hy], i) => (
+      {/* more hanging pineapples near the ceiling on thin short cords (none over the door) */}
+      {([[-1.4, -0.5, 2.9], [0.95, 0.4, 2.95], [1.5, 1.6, 2.9], [-1.05, 1.95, 3.0], [2.05, 0.25, 2.9]] as [number, number, number][]).map(([hx, hz, hy], i) => (
         <group key={`hang2_${i}`} position={[hx, 0, hz]}>
-          <Part geo="cyl" args={[0.012, 0.012, 3.5 - hy, 6]} color={P.ink} position={[0, (hy + 3.5) / 2, 0]} outline={false} />
-          <group position={[0, hy, 0]}><Pineapple s={0.26} face /></group>
+          <Part geo="cyl" args={[0.006, 0.006, 3.5 - hy, 5]} color="#6b533a" position={[0, (hy + 3.5) / 2, 0]} outline={false} />
+          <group position={[0, hy, 0]}><Pineapple s={0.24} face /></group>
         </group>
       ))}
       {/* little pineapples lined along the windowsill */}
@@ -777,12 +775,9 @@ export function LivingRoom() {
       <PineStack position={[2.35, 0, -1.85]} s={0.6} />
       {/* a garland running down the right wall */}
       <group rotation={[0, -Math.PI / 2, 0]}><PineGarland y={2.85} z={-2.72} n={6} xw={4.0} /></group>
-      {/* a few more floor pineapples near the front */}
-      <group position={[-1.1, 0.16, 1.9]}><Pineapple s={0.34} bob face /></group>
+      {/* one floor pineapple to the front-right */}
       <group position={[1.55, 0.18, 1.85]}><Pineapple s={0.38} bob face /></group>
-      <group position={[2.1, 0.14, -0.1]}><Pineapple s={0.3} bob face /></group>
       {/* more plushies + a sip + a bowl to keep it cosy */}
-      <PineCatPlush position={[-1.35, 0, 1.05]} rot={0.9} s={0.68} />
       <PineCatPlush position={[1.15, 0, 0.55]} rot={-0.9} s={0.66} />
       <TropicalSip position={[-1.05, 0.1, -0.5]} c="#ffc24a" />
       <PineBowl position={[-0.9, 0, 1.55]} />

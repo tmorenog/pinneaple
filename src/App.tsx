@@ -110,6 +110,7 @@ function MainMenu() {
     game().newGame();
     const sp = SPAWNS.living.default;
     catXform.x = sp[0]; catXform.z = sp[1]; catXform.rot = sp[2] ?? 0; catXform.y = 0;
+    useGame.setState({ catEmote: 'sleep' }); // the cat starts curled up asleep in its pineapple bed
     setScreen('game');
   };
 
@@ -158,7 +159,7 @@ function Chapters() {
   const playCh1 = () => {
     audio.unlock();
     // start fresh when there's no save, when replaying a finished game, or when currently in chapter 2
-    if (!hasSave || chapter === 2 || complete) { game().newGame(); const sp = SPAWNS.living.default; catXform.x = sp[0]; catXform.z = sp[1]; catXform.rot = sp[2] ?? 0; }
+    if (!hasSave || chapter === 2 || complete) { game().newGame(); const sp = SPAWNS.living.default; catXform.x = sp[0]; catXform.z = sp[1]; catXform.rot = sp[2] ?? 0; useGame.setState({ catEmote: 'sleep' }); }
     setScreen('game');
   };
   const ch1Label = ch2done || complete ? 'Replay' : ch1InProgress ? 'Continue' : 'Play';
