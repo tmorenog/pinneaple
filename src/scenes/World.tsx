@@ -175,6 +175,7 @@ function Player() {
       collar={worn('collar')}
       bow={worn('bow')}
       boots={worn('boots')}
+      backpack={items.includes('backpack')}
       groundY={() => catXform.y}
       onClick={() => {
         if (game().busy) return;

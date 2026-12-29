@@ -21,7 +21,12 @@ class Audio {
       if (!AC) return;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.connect(this.ctx.destination);
+      // a gentle limiter so overlapping notes can't clip into a harsh glitch
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -10; comp.knee.value = 24; comp.ratio.value = 12;
+      comp.attack.value = 0.003; comp.release.value = 0.25;
+      this.master.connect(comp);
+      comp.connect(this.ctx.destination);
       this.sfxBus = this.ctx.createGain();
       this.sfxBus.connect(this.master);
       this.musicBus = this.ctx.createGain();
@@ -204,8 +209,11 @@ class Audio {
   private schedule() {
     const c = this.ctx;
     if (!c || this.mood === 'none') return;
+    // If the clock fell behind (tab was backgrounded and the timer throttled), skip the
+    // backlog and resync — otherwise we'd dump many overlapping bars "in the past" at once.
+    if (this.nextBar < c.currentTime) this.nextBar = c.currentTime + 0.05;
     while (this.nextBar < c.currentTime + 0.4) {
-      this.playBar(this.nextBar - c.currentTime);
+      this.playBar(Math.max(0, this.nextBar - c.currentTime));
       const bpm = this.mood === 'paradise' ? 70 : this.mood === 'festival' || this.mood === 'contest' ? 132 : this.mood === 'menu' ? 116 : 108;
       this.nextBar += (60 / bpm) * 4;
       this.bar++;

@@ -33,6 +33,7 @@ export interface KittyCatProps {
   collar?: boolean;
   bow?: boolean;
   boots?: boolean;
+  backpack?: boolean;
   headwear?: ReactNode;
   outfit?: ReactNode;
   /** Ground height under (x, z). */
@@ -65,7 +66,7 @@ function poseFor(e: CatEmote, t: number) {
   }
 }
 
-export function KittyCat({ coat = KCOATS.pineCat, emote = 'idle', xform, scale = 2.4, hat, hatPop = 1, collar, bow, boots, headwear, outfit, groundY, lookAt, onClick }: KittyCatProps) {
+export function KittyCat({ coat = KCOATS.pineCat, emote = 'idle', xform, scale = 2.4, hat, hatPop = 1, collar, bow, boots, backpack, headwear, outfit, groundY, lookAt, onClick }: KittyCatProps) {
   const holder = useMemo(() => new THREE.Group(), []);
   const cat = useMemo(() => {
     const c = new KCat(holder, { coat: coat as never, scale, collar: false });
@@ -155,6 +156,13 @@ export function KittyCat({ coat = KCOATS.pineCat, emote = 'idle', xform, scale =
           tailTip,
         )}
       {outfit && createPortal(<group scale={0.42}>{outfit}</group>, cat.chest)}
+      {backpack &&
+        createPortal(
+          <group position={[0, 0.08, -0.11]} scale={0.5}>
+            <WornBackpack />
+          </group>,
+          cat.chest,
+        )}
       {boots &&
         cat.legs.map((L: { paw: THREE.Object3D }, i: number) =>
           createPortal(
@@ -166,6 +174,38 @@ export function KittyCat({ coat = KCOATS.pineCat, emote = 'idle', xform, scale =
           ),
         )}
     </>
+  );
+}
+
+/** A cute pineapple backpack worn on the back, with a cat plush's head poking out the top. */
+function WornBackpack() {
+  return (
+    <group>
+      {/* bag body — pineapple textured */}
+      <Part geo="rbox" args={[0.2, 0.22, 0.12, 0.05]} color={P.pine} map={pineappleTexture()} />
+      {/* front flap */}
+      <Part geo="rbox" args={[0.205, 0.09, 0.03, 0.02]} color={P.pineDark} position={[0, -0.02, 0.07]} />
+      <Part geo="sphere" args={[0.018, 8, 6]} color={P.pineLeaf} position={[0, -0.05, 0.085]} />
+      {/* little leaf crown on the bag */}
+      <group position={[0, 0.12, 0]}>
+        <Part geo="cone" args={[0.03, 0.09, 4]} color={P.pineLeaf} position={[0, 0.02, 0]} thick={1} />
+        <Part geo="cone" args={[0.025, 0.07, 4]} color={P.pineLeafDark} position={[0.03, 0, 0]} rotation={[0, 0, -0.6]} thick={1} />
+        <Part geo="cone" args={[0.025, 0.07, 4]} color={P.pineLeafDark} position={[-0.03, 0, 0]} rotation={[0, 0, 0.6]} thick={1} />
+      </group>
+      {/* shoulder straps */}
+      <Part geo="box" args={[0.03, 0.18, 0.02]} color={P.pineDark} position={[0.07, 0.02, 0.11]} rotation={[0.2, 0, 0]} />
+      <Part geo="box" args={[0.03, 0.18, 0.02]} color={P.pineDark} position={[-0.07, 0.02, 0.11]} rotation={[0.2, 0, 0]} />
+      {/* plush cat head poking out the top */}
+      <group position={[0, 0.16, 0.01]} scale={0.9}>
+        <Part geo="sphere" args={[0.07, 10, 8]} color={P.cat} />
+        <Part geo="cone" args={[0.03, 0.05, 4]} color={P.cat} position={[-0.04, 0.06, 0]} rotation={[0, 0, 0.3]} thick={1} />
+        <Part geo="cone" args={[0.03, 0.05, 4]} color={P.cat} position={[0.04, 0.06, 0]} rotation={[0, 0, -0.3]} thick={1} />
+        <Part geo="sphere" args={[0.014, 8, 6]} color={P.eye} position={[-0.028, 0.01, 0.06]} />
+        <Part geo="sphere" args={[0.014, 8, 6]} color={P.eye} position={[0.028, 0.01, 0.06]} />
+        {/* tiny pineapple hat on the plush */}
+        <Part geo="ico" args={[0.03, 0]} color={P.pine} map={pineappleTexture()} position={[0, 0.08, 0]} scale={[1, 1.1, 1]} />
+      </group>
+    </group>
   );
 }
 
