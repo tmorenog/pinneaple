@@ -39,6 +39,11 @@ function safeWrite(key: string, v: unknown) {
 /** Mutable cat transform, updated every frame by the Cat component (kept out of React state). */
 export const catXform = { x: 0, y: 0, z: 0, rot: 0, moving: false, speed: 0 };
 
+/** Continuous walk input from WASD / arrow keys and the on-screen mobile joystick.
+ *  x = left(-1)…right(+1), z = up/forward(-1)…down(+1), in world axes (the camera has no yaw).
+ *  When active, it drives the cat directly and overrides tap-to-walk. */
+export const moveInput = { x: 0, z: 0, keyx: 0, keyz: 0, joyx: 0, joyz: 0 };
+
 export interface Toast {
   id: number;
   text: string;

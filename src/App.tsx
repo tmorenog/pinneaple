@@ -2,7 +2,7 @@
 // cat menu / pause), transitions, and the Chapter 1 Complete + Chapter 2 Coming Soon screens.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { useGame, game, catXform } from './store/game';
+import { useGame, game, catXform, moveInput } from './store/game';
 import { World } from './scenes/World';
 import { KittyCat, KCOATS, type Xform } from './characters/KittyCat';
 import { audio } from './engine/audio';
@@ -566,6 +566,32 @@ function Game() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // WASD / arrow keys: walk the cat freely around the current location
+  useEffect(() => {
+    const keys = new Set<string>();
+    const apply = () => {
+      const up = keys.has('w') || keys.has('arrowup');
+      const down = keys.has('s') || keys.has('arrowdown');
+      const left = keys.has('a') || keys.has('arrowleft');
+      const right = keys.has('d') || keys.has('arrowright');
+      moveInput.keyx = (right ? 1 : 0) - (left ? 1 : 0);
+      moveInput.keyz = (down ? 1 : 0) - (up ? 1 : 0); // forward (into screen) = -z
+    };
+    const isField = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    const down = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (!/^(w|a|s|d|arrowup|arrowdown|arrowleft|arrowright)$/.test(k) || isField(e.target)) return;
+      e.preventDefault();
+      keys.add(k); apply();
+    };
+    const up = (e: KeyboardEvent) => { keys.delete(e.key.toLowerCase()); apply(); };
+    const clear = () => { keys.clear(); moveInput.keyx = 0; moveInput.keyz = 0; };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', clear);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', clear); clear(); };
+  }, []);
+
   const interactive = !busy && !line;
   return (
     <div className="fill">
@@ -585,6 +611,7 @@ function Game() {
         {hover && !line && <div className="hover-tag">{hover}</div>}
         <Toasts />
         <MinigameHud />
+        <MoveJoystick show={interactive} />
         {bubble && <div className="cat-bubble">{bubble}</div>}
         <div className="dialogue-wrap">
           <Choices />
@@ -593,6 +620,60 @@ function Game() {
       </div>
       <Overlays />
       <div className={`iris ${iris}`} />
+    </div>
+  );
+}
+
+/* ================================================================== move joystick (touch) */
+
+/** Roblox-style thumbstick for touch devices: drag to walk the cat in any direction. */
+function MoveJoystick({ show }: { show: boolean }) {
+  const baseRef = useRef<HTMLDivElement>(null);
+  const knobRef = useRef<HTMLDivElement>(null);
+  const activeId = useRef<number | null>(null);
+  const origin = useRef({ x: 0, y: 0 });
+  if (!isMobile) return null;
+
+  const R = 56; // max thumb travel in px
+  const set = (dx: number, dy: number) => {
+    const mag = Math.hypot(dx, dy);
+    const cl = mag > R ? R / mag : 1;
+    const kx = dx * cl, ky = dy * cl;
+    if (knobRef.current) knobRef.current.style.transform = `translate(${kx}px, ${ky}px)`;
+    moveInput.joyx = kx / R;
+    moveInput.joyz = ky / R; // down on screen = +z
+  };
+  const reset = () => {
+    activeId.current = null;
+    moveInput.joyx = 0; moveInput.joyz = 0;
+    if (knobRef.current) knobRef.current.style.transform = 'translate(0px, 0px)';
+    if (baseRef.current) baseRef.current.classList.remove('active');
+  };
+  const onDown = (e: React.PointerEvent) => {
+    if (activeId.current !== null) return;
+    activeId.current = e.pointerId;
+    origin.current = { x: e.clientX, y: e.clientY };
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    baseRef.current?.classList.add('active');
+    set(0, 0);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (activeId.current !== e.pointerId) return;
+    set(e.clientX - origin.current.x, e.clientY - origin.current.y);
+  };
+  const onUp = (e: React.PointerEvent) => { if (activeId.current === e.pointerId) reset(); };
+
+  return (
+    <div
+      ref={baseRef}
+      className="joystick"
+      style={{ opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none' }}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+    >
+      <div ref={knobRef} className="joystick-knob" />
     </div>
   );
 }
@@ -764,7 +845,7 @@ export function App() {
   // lightweight debug/test hook (harmless; this is a client-only game)
   useEffect(() => {
     (window as unknown as { PCPH?: unknown }).PCPH = {
-      game, run, beginAdventure, beginChapter2, resumeChapter2, beginChapter3, resumeChapter3,
+      game, run, beginAdventure, beginChapter2, resumeChapter2, beginChapter3, resumeChapter3, catXform, moveInput,
       completeAllTasks: () => game().setProgress((p) => ({ ...p, tasks: TASKS.map((t) => t.id), deeds: TASKS.length, beat: 'house' })),
     };
   }, []);

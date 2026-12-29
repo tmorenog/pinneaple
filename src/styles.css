@@ -72,6 +72,23 @@ body { font-family: 'Fredoka', system-ui, sans-serif; color: var(--ink); user-se
 
 /* ---------------------------------------------------------------- HUD */
 .hud { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---------------------------------------------------------------- move joystick (touch) */
+.joystick {
+  position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom));
+  width: 128px; height: 128px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(255,255,255,.34), rgba(255,255,255,.14));
+  border: 3px solid rgba(255,255,255,.55); box-shadow: 0 6px 20px rgba(0,0,0,.22), inset 0 2px 8px rgba(255,255,255,.3);
+  pointer-events: auto; touch-action: none; z-index: 6; transition: opacity .2s ease, transform .12s ease;
+  display: grid; place-items: center; backdrop-filter: blur(2px);
+}
+.joystick.active { transform: scale(1.04); background: radial-gradient(circle at 50% 42%, rgba(255,255,255,.44), rgba(255,255,255,.2)); }
+.joystick-knob {
+  width: 58px; height: 58px; border-radius: 50%;
+  background: radial-gradient(circle at 42% 36%, #ffe08a, #ff9f43 70%, #f07c28);
+  border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.3);
+  will-change: transform;
+}
 .hud > * { pointer-events: auto; }
 
 .hud-top-left { position: absolute; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: 70vw; }

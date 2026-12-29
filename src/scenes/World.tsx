@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { isMobile } from '../ui/Boundary';
-import { useGame, game, catXform } from '../store/game';
+import { useGame, game, catXform, moveInput } from '../store/game';
 import { SCENES, SHOTS } from '../data/scenes';
 import { KittyCat, KCOATS } from '../characters/KittyCat';
 import { LivingRoom, Kitchen, Bedroom, Bathroom } from './House';
@@ -73,8 +73,34 @@ function PlayerController() {
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const st = game();
-    const tgt = st.walkTarget;
     const [x0, x1, z0, z1] = SCENES[st.progress.scene].bounds;
+
+    // --- direct walk input (WASD / arrow keys / mobile joystick) ---
+    // It overrides tap-to-walk so the player can steer freely, Roblox-style.
+    const mix = moveInput.keyx || moveInput.joyx;
+    const miz = moveInput.keyz || moveInput.joyz;
+    const canSteer = !st.busy && !st.overlay && !st.minigame && !st.shot;
+    if (canSteer && (mix !== 0 || miz !== 0)) {
+      if (st.walkTarget) useGame.setState({ walkTarget: null, walkResolve: null });
+      let vx = mix, vz = miz;
+      const mag = Math.hypot(vx, vz);
+      if (mag > 1) { vx /= mag; vz /= mag; }
+      const sp = st.walkSpeed * (mag > 0.98 ? 1 : Math.max(0.35, mag)); // joystick is analog
+      if (catXform.y > 0.01) { catXform.y = 0; audio.boing(); }
+      catXform.x = THREE.MathUtils.clamp(catXform.x + vx * sp * dt, x0, x1);
+      catXform.z = THREE.MathUtils.clamp(catXform.z + vz * sp * dt, z0, z1);
+      catXform.moving = true;
+      catXform.speed = sp;
+      if (st.catEmote === 'sleep') useGame.setState({ catEmote: 'idle' });
+      const want = Math.atan2(vx, vz);
+      let dr = want - catXform.rot;
+      while (dr > Math.PI) dr -= Math.PI * 2;
+      while (dr < -Math.PI) dr += Math.PI * 2;
+      catXform.rot += dr * Math.min(1, dt * 12);
+      return;
+    }
+
+    const tgt = st.walkTarget;
     if (!tgt) {
       catXform.moving = false;
       catXform.speed = 0;

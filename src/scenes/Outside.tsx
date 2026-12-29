@@ -154,6 +154,51 @@ function BgHills() {
   );
 }
 
+/** A big grass field + horizon that extends in every direction so the scene never floats. */
+function GroundBase({ grass = '#95cf74', verge = '#86c164' }: { grass?: string; verge?: string }) {
+  return (
+    <group>
+      {/* grass to the horizon, well below the paving so the road/sidewalk sit on top */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, -10]} receiveShadow>
+        <planeGeometry args={[260, 180]} />
+        <meshToonMaterial color={grass} />
+      </mesh>
+      {/* a soft grass verge behind the sidewalk where the buildings meet the lawn */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, -2.4]}>
+        <planeGeometry args={[80, 7]} />
+        <meshToonMaterial color={verge} />
+      </mesh>
+      {/* a distant tree line + hedge for depth */}
+      <group position={[0, 0, -9]}>
+        {Array.from({ length: 22 }).map((_, i) => (
+          <Part key={i} geo="dodeca" args={[1.0 + ((i * 13) % 5) * 0.12]} color={['#7bbd5c', '#8fce6e', '#6fae52'][i % 3]} position={[-22 + i * 2.1, 0.6, (i % 2) * 1.2]} scale={[1, 1.25, 1]} outline={false} />
+        ))}
+      </group>
+      {/* a low hedge running behind the storefronts */}
+      <Part geo="box" args={[46, 0.9, 0.5]} color="#6fae52" position={[0, 0.3, -3.1]} outline={false} />
+    </group>
+  );
+}
+
+/** A soft vertical sky gradient billboard far behind everything. */
+function SkyDome({ top = '#bfe9ff', bottom = '#eafaff' }: { top?: string; bottom?: string }) {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 8; c.height = 256;
+    const g = c.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, top); grad.addColorStop(1, bottom);
+    g.fillStyle = grad; g.fillRect(0, 0, 8, 256);
+    const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
+  }, [top, bottom]);
+  return (
+    <mesh position={[0, 8, -40]} scale={[1, 1, 1]}>
+      <planeGeometry args={[220, 70]} />
+      <meshBasicMaterial map={tex} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 /** Flat distant skyline for depth. */
 function Skyline() {
   return (
@@ -352,6 +397,8 @@ export function Town() {
   return (
     <group>
       {/* ---- sky & distance ---- */}
+      <SkyDome top="#7fc9ff" bottom="#dff4ff" />
+      <GroundBase />
       <Sun position={[7.5, 7.8, -9.5]} />
       <BgHills />
       <Skyline />
@@ -456,6 +503,8 @@ export function Festival() {
   return (
     <group>
       {/* ---- sky & distance ---- */}
+      <SkyDome top="#7fc9ff" bottom="#dff4ff" />
+      <GroundBase grass="#8fd06a" verge="#e8c88a" />
       <Sun position={[-7.5, 7.6, -9.5]} />
       <BgHills />
       <Skyline />
