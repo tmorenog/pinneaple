@@ -296,14 +296,14 @@ export function World() {
   // framebuffer stays small enough for iOS Safari (low quality forces 1 as a safety valve).
   const screenDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
   const dpr: number | [number, number] = isMobile
-    ? quality === 'low' ? 1 : Math.min(screenDpr, 2)
+    ? quality === 'low' ? 1 : Math.min(screenDpr, 1.75)
     : quality === 'high' ? [1, 2] : [1, 1.5];
   return (
     <Canvas
       shadows={hiQuality}
       dpr={dpr}
       camera={{ position: [0, 8, 12], fov: 34, near: 0.1, far: 200 }}
-      gl={{ antialias: !isMobile, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
+      gl={{ antialias: true, failIfMajorPerformanceCaveat: false, powerPreference: 'default' }}
       style={{ background: sky }}
       onPointerMissed={() => useGame.setState({ hover: null })}
       onCreated={({ gl }) => {

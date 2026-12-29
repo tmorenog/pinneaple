@@ -158,7 +158,7 @@ export function KittyCat({ coat = KCOATS.pineCat, emote = 'idle', xform, scale =
       {outfit && createPortal(<group scale={0.42}>{outfit}</group>, cat.chest)}
       {backpack &&
         createPortal(
-          <group position={[0, 0.08, -0.11]} scale={0.5}>
+          <group position={[0, 0.085, -0.06]} scale={0.5}>
             <WornBackpack />
           </group>,
           cat.chest,
@@ -177,33 +177,37 @@ export function KittyCat({ coat = KCOATS.pineCat, emote = 'idle', xform, scale =
   );
 }
 
-/** A cute pineapple backpack worn on the back, with a cat plush's head poking out the top. */
+/** A cute pineapple backpack that lies flat along the cat's back, straps over the shoulders,
+ *  with the packed cat plush tucked inside and its head poking out the top. */
 function WornBackpack() {
   return (
     <group>
-      {/* bag body — pineapple textured */}
-      <Part geo="rbox" args={[0.2, 0.22, 0.12, 0.05]} color={P.pine} map={pineappleTexture()} />
-      {/* front flap */}
-      <Part geo="rbox" args={[0.205, 0.09, 0.03, 0.02]} color={P.pineDark} position={[0, -0.02, 0.07]} />
-      <Part geo="sphere" args={[0.018, 8, 6]} color={P.pineLeaf} position={[0, -0.05, 0.085]} />
-      {/* little leaf crown on the bag */}
-      <group position={[0, 0.12, 0]}>
-        <Part geo="cone" args={[0.03, 0.09, 4]} color={P.pineLeaf} position={[0, 0.02, 0]} thick={1} />
-        <Part geo="cone" args={[0.025, 0.07, 4]} color={P.pineLeafDark} position={[0.03, 0, 0]} rotation={[0, 0, -0.6]} thick={1} />
-        <Part geo="cone" args={[0.025, 0.07, 4]} color={P.pineLeafDark} position={[-0.03, 0, 0]} rotation={[0, 0, 0.6]} thick={1} />
+      {/* main bag — lies flat along the spine, resting on the fur */}
+      <Part geo="rbox" args={[0.22, 0.12, 0.3, 0.055]} color={P.pine} map={pineappleTexture()} />
+      {/* darker base hugging the back */}
+      <Part geo="rbox" args={[0.2, 0.055, 0.28, 0.04]} color={P.pineDark} position={[0, -0.05, 0]} />
+      {/* top lid toward the front */}
+      <Part geo="rbox" args={[0.225, 0.05, 0.13, 0.03]} color={P.pineDark} position={[0, 0.06, 0.09]} />
+      {/* buckle */}
+      <Part geo="sphere" args={[0.02, 8, 6]} color={P.pineLeaf} position={[0, 0.058, 0.155]} />
+      {/* leafy crown at the back end */}
+      <group position={[0, 0.075, -0.13]} rotation={[-0.4, 0, 0]}>
+        <Part geo="cone" args={[0.035, 0.1, 4]} color={P.pineLeaf} position={[0, 0.03, 0]} thick={1} />
+        <Part geo="cone" args={[0.028, 0.08, 4]} color={P.pineLeafDark} position={[0.035, 0, 0]} rotation={[0, 0, -0.6]} thick={1} />
+        <Part geo="cone" args={[0.028, 0.08, 4]} color={P.pineLeafDark} position={[-0.035, 0, 0]} rotation={[0, 0, 0.6]} thick={1} />
       </group>
-      {/* shoulder straps */}
-      <Part geo="box" args={[0.03, 0.18, 0.02]} color={P.pineDark} position={[0.07, 0.02, 0.11]} rotation={[0.2, 0, 0]} />
-      <Part geo="box" args={[0.03, 0.18, 0.02]} color={P.pineDark} position={[-0.07, 0.02, 0.11]} rotation={[0.2, 0, 0]} />
-      {/* plush cat head poking out the top */}
-      <group position={[0, 0.16, 0.01]} scale={0.9}>
-        <Part geo="sphere" args={[0.07, 10, 8]} color={P.cat} />
-        <Part geo="cone" args={[0.03, 0.05, 4]} color={P.cat} position={[-0.04, 0.06, 0]} rotation={[0, 0, 0.3]} thick={1} />
-        <Part geo="cone" args={[0.03, 0.05, 4]} color={P.cat} position={[0.04, 0.06, 0]} rotation={[0, 0, -0.3]} thick={1} />
-        <Part geo="sphere" args={[0.014, 8, 6]} color={P.eye} position={[-0.028, 0.01, 0.06]} />
-        <Part geo="sphere" args={[0.014, 8, 6]} color={P.eye} position={[0.028, 0.01, 0.06]} />
+      {/* shoulder straps looping down the front over the arms */}
+      <Part geo="rbox" args={[0.035, 0.22, 0.045, 0.015]} color={P.pineDark} position={[0.085, -0.04, 0.14]} rotation={[0.75, 0, 0.12]} />
+      <Part geo="rbox" args={[0.035, 0.22, 0.045, 0.015]} color={P.pineDark} position={[-0.085, -0.04, 0.14]} rotation={[0.75, 0, -0.12]} />
+      {/* cat plush tucked inside, head poking out the top */}
+      <group position={[0, 0.1, -0.02]} scale={0.95}>
+        <Part geo="sphere" args={[0.075, 10, 8]} color={P.cat} />
+        <Part geo="cone" args={[0.032, 0.055, 4]} color={P.cat} position={[-0.045, 0.06, 0]} rotation={[0, 0, 0.3]} thick={1} />
+        <Part geo="cone" args={[0.032, 0.055, 4]} color={P.cat} position={[0.045, 0.06, 0]} rotation={[0, 0, -0.3]} thick={1} />
+        <Part geo="sphere" args={[0.014, 8, 6]} color={P.eye} position={[-0.03, 0.012, 0.062]} />
+        <Part geo="sphere" args={[0.014, 8, 6]} color={P.eye} position={[0.03, 0.012, 0.062]} />
         {/* tiny pineapple hat on the plush */}
-        <Part geo="ico" args={[0.03, 0]} color={P.pine} map={pineappleTexture()} position={[0, 0.08, 0]} scale={[1, 1.1, 1]} />
+        <Part geo="ico" args={[0.03, 0]} color={P.pine} map={pineappleTexture()} position={[0, 0.085, 0]} scale={[1, 1.1, 1]} />
       </group>
     </group>
   );
