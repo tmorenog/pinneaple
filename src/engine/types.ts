@@ -31,6 +31,7 @@ export type Beat =
   // Chapter 2
   | 'c2_home'
   | 'c2_lucky'
+  | 'c2_roam'
   | 'c2_picnic'
   | 'c2_museum'
   | 'c2_planet'

@@ -8,7 +8,7 @@ import { KittyCat, KCOATS, type Xform } from './characters/KittyCat';
 import { audio } from './engine/audio';
 import { run, advance, type ScriptAPI } from './engine/script';
 import { intro, resumeAdventure, beginAdventure } from './story/chapter1';
-import { resumeChapter2 } from './story/chapter2';
+import { resumeChapter2, chapter2HeadHome } from './story/chapter2';
 import { resumeChapter3 } from './story/chapter3';
 import { TASKS, TASK_GOAL } from './data/tasks';
 import { ITEMS } from './data/items';
@@ -1009,7 +1009,7 @@ export function App() {
   // lightweight debug/test hook (harmless; this is a client-only game)
   useEffect(() => {
     (window as unknown as { PCPH?: unknown }).PCPH = {
-      game, run, beginAdventure, beginChapter2, resumeChapter2, beginChapter3, resumeChapter3, catXform, moveInput,
+      game, run, beginAdventure, beginChapter2, resumeChapter2, chapter2HeadHome, beginChapter3, resumeChapter3, catXform, moveInput,
       completeAllTasks: () => game().setProgress((p) => ({ ...p, tasks: TASKS.map((t) => t.id), deeds: TASKS.length, beat: 'house' })),
     };
   }, []);

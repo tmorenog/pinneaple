@@ -70,11 +70,28 @@ async function luckyScene(s: ScriptAPI) {
   await s.act('*licks their pineapple hat*', 'groom');
   await s.n('Maybe not…', 'defeated');
   s.stage('crow', false);
-  s.stage('ch2lucky', false); // Lucky heads home too; the cat goes home alone
-  // head home for the night before the big museum trip
+  s.stage('ch2lucky', false); // Lucky heads home; the cat is free to roam town for the afternoon
+}
+
+/* --------------------------------------------- free-roam: a free afternoon before nightfall */
+
+/** Hand control back to the player in town. They explore until they choose to head home. */
+async function enterRoam(s: ScriptAPI) {
+  s.beat('c2_roam');
+  s.flag('ch2roam', true);
+  s.objective('A free afternoon! Explore town, then head home before nightfall 🌙');
+  await s.n('Lucky trots off. You have the whole afternoon. Do your worst. You always do.', 'calm');
+  s.save();
+  // script ends here → free-roam. The "Head home for the night" spot in town resumes the story.
+}
+
+/** Called by the town "Head home for the night" hotspot: night falls, then on to the museum trip. */
+export async function chapter2HeadHome(s: ScriptAPI) {
+  s.flag('ch2roam', false);
   await s.goto('living', 'town');
   await s.wait(300);
   await s.n('You went home for the night. Tomorrow: the museum. What could possibly go wrong.', 'defeated');
+  await runRest(s, 'c2_picnic');
 }
 
 /* ------------------------------------------------------------------ Scene 3: The Picnic Basket */
@@ -337,7 +354,8 @@ const SEQ: [Beat, (s: ScriptAPI) => Promise<void>][] = [
   ['c2_owner', ownerScene],
 ];
 
-async function runFrom(s: ScriptAPI, startBeat: Beat) {
+/** Run a span of the sequence [startBeat .. end], then the ending. Used for the post-roam half. */
+async function runRest(s: ScriptAPI, startBeat: Beat) {
   const idx = SEQ.findIndex(([b]) => b === startBeat);
   for (let i = Math.max(0, idx); i < SEQ.length; i++) {
     const [b, fn] = SEQ[i];
@@ -347,12 +365,32 @@ async function runFrom(s: ScriptAPI, startBeat: Beat) {
   await ending(s);
 }
 
+/** Run the intro half (home + meeting Lucky), then hand control to the player for a free afternoon. */
+async function runIntroHalf(s: ScriptAPI, startBeat: Beat) {
+  const INTRO: Beat[] = ['c2_home', 'c2_lucky'];
+  const idx = INTRO.indexOf(startBeat);
+  for (let i = Math.max(0, idx); i < INTRO.length; i++) {
+    const b = INTRO[i];
+    const fn = SEQ.find(([bb]) => bb === b)![1];
+    s.beat(b);
+    await fn(s);
+  }
+  await enterRoam(s);
+}
+
 /** Start Chapter 2 from the beginning. */
 export async function startChapter2(s: ScriptAPI) {
-  await runFrom(s, 'c2_home');
+  await runIntroHalf(s, 'c2_home');
 }
 
 /** Resume Chapter 2 at a saved beat after a refresh. */
 export async function resumeChapter2(s: ScriptAPI, beat: Beat) {
-  await runFrom(s, beat);
+  if (beat === 'c2_home' || beat === 'c2_lucky') { await runIntroHalf(s, beat); return; }
+  if (beat === 'c2_roam') {
+    // re-arm the free-roam state (no replay of dialogue)
+    s.flag('ch2roam', true);
+    s.objective('A free afternoon! Explore town, then head home before nightfall 🌙');
+    return;
+  }
+  await runRest(s, beat);
 }

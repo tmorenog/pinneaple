@@ -12,6 +12,7 @@ import { Lucky } from '../characters/Lucky';
 import { Person, FruitHat, FruitOutfit, PrizeBox, type Fruit } from '../characters/People';
 import { Pineapple, Crown } from '../characters/Pineapple';
 import { useGame } from '../store/game';
+import { chapter2HeadHome } from '../story/chapter2';
 
 /* ------------------------------------------------------------------ shared bits */
 
@@ -395,6 +396,7 @@ function Talk({ label, position, lines, walk }: { label: string; position: [numb
 
 export function Town() {
   const chapter = useGame((s) => s.progress.chapter ?? 1);
+  const ch2roam = useGame((s) => !!s.progress.flags.ch2roam);
   return (
     <group>
       {/* ---- sky & distance ---- */}
@@ -492,12 +494,19 @@ export function Town() {
       </group>
 
       {/* exits */}
-      <Hot label="← Home" position={[-8.6, 0, 1.2]} walk={[-7.2, 1.2]} use={async (s) => { await s.goto('living', 'town'); }}>
+      <Hot
+        label={ch2roam ? 'Head home for the night 🌙' : '← Home'}
+        position={[-8.6, 0, 1.2]}
+        walk={[-7.2, 1.2]}
+        use={ch2roam ? async (s) => { await chapter2HeadHome(s); } : async (s) => { await s.goto('living', 'town'); }}
+      >
         <mesh visible={false}><boxGeometry args={[1, 2, 1]} /></mesh>
       </Hot>
-      <Hot label="Festival →" position={[8.8, 0, 1.4]} walk={[8.6, 1.4]} use={async (s) => { await s.goto('festival', 'town'); }}>
-        <mesh visible={false}><boxGeometry args={[1, 2, 1]} /></mesh>
-      </Hot>
+      {chapter === 1 && (
+        <Hot label="Festival →" position={[8.8, 0, 1.4]} walk={[8.6, 1.4]} use={async (s) => { await s.goto('festival', 'town'); }}>
+          <mesh visible={false}><boxGeometry args={[1, 2, 1]} /></mesh>
+        </Hot>
+      )}
     </group>
   );
 }
