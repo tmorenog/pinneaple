@@ -91,6 +91,113 @@ function Mini({ label, task, position, walk }: { label: string; task: string; po
   );
 }
 
+/** A small plush of the black cat in its pineapple hat — merch of yourself. */
+function PlushCat({ s = 1 }: { s?: number }) {
+  return (
+    <group scale={s}>
+      <Part geo="rbox" args={[0.34, 0.3, 0.26, 0.12]} color={P.cat} position={[0, 0.16, 0]} />
+      <Part geo="cone" args={[0.09, 0.15, 4]} color={P.cat} position={[-0.11, 0.35, 0]} rotation={[0, 0.8, 0.12]} />
+      <Part geo="cone" args={[0.09, 0.15, 4]} color={P.cat} position={[0.11, 0.35, 0]} rotation={[0, 0.8, -0.12]} />
+      <Part geo="sphere" args={[0.035, 8, 6]} color={P.eye} position={[-0.08, 0.2, 0.14]} outline={false} />
+      <Part geo="sphere" args={[0.035, 8, 6]} color={P.eye} position={[0.08, 0.2, 0.14]} outline={false} />
+      <Part geo="sphere" args={[0.02, 6, 5]} color={P.ink} position={[0, 0.15, 0.15]} outline={false} />
+      <group position={[0, 0.34, 0]} scale={0.42}><Pineapple s={0.4} /></group>
+    </group>
+  );
+}
+
+/** The explorer backpack — empty, or packed with a plush peeking out the top. */
+function Backpack({ packed = false }: { packed?: boolean }) {
+  return (
+    <group>
+      <Part geo="rbox" args={[0.5, 0.56, 0.34, 0.14]} color={P.pine} position={[0, 0.34, 0]} />
+      <Part geo="rbox" args={[0.42, 0.26, 0.14, 0.08]} color={P.pineDark} position={[0, 0.22, 0.2]} />
+      <Part geo="rbox" args={[0.52, 0.16, 0.37, 0.07]} color={P.pineLeaf} position={[0, 0.56, 0]} />
+      <Part geo="box" args={[0.08, 0.5, 0.06]} color={P.pineDark} position={[-0.15, 0.36, -0.17]} />
+      <Part geo="box" args={[0.08, 0.5, 0.06]} color={P.pineDark} position={[0.15, 0.36, -0.17]} />
+      <group position={[0, 0.22, 0.28]} scale={0.26}><Pineapple s={0.32} /></group>
+      {packed && <group position={[0.12, 0.62, 0]} scale={0.62}><PlushCat s={0.8} /></group>}
+      {packed && <group position={[-0.14, 0.6, 0.06]} scale={0.5}><Pineapple s={0.3} face /></group>}
+    </group>
+  );
+}
+
+/** A collectible that gives an item and vanishes once picked up. */
+function Collectible({ label, task, item, position, walk, hintY = 0.4, cat, meow = 'Mrrp!', nar, mood = 'annoyed', children }: {
+  label: string; task: string; item: string; position: [number, number, number]; walk: [number, number]; hintY?: number;
+  cat: string; meow?: string; nar?: string; mood?: NarratorMood; children: ReactNode;
+}) {
+  const done = useGame((s) => s.progress.tasks.includes(task));
+  if (done) return null;
+  return (
+    <Hot label={label} task={task} position={position} walk={walk} hintY={hintY}
+      use={async (s) => {
+        await s.cat(cat, meow, 'sparkle');
+        s.give(item);
+        s.sfx('sparkle');
+        if (nar) await s.n(nar, mood);
+        s.task(task);
+      }}>
+      {children}
+    </Hot>
+  );
+}
+
+/** Pack-the-backpack mini-quest: find the stuffed pineapple + cat plush, then pack them before the festival. */
+function BackpackQuest() {
+  const packed = useGame((s) => !!s.progress.flags.packed);
+  const hasBag = useGame((s) => s.progress.items.includes('backpack'));
+  return (
+    <>
+      <Collectible label="Stuffed Pineapple" task="plush_pine" item="plushPineapple" position={[1.25, 0.62, 0.7]} walk={[0.7, 0.7]} hintY={0.35}
+        cat="A stuffed pineapple! Soft, squishy, one googly eye. I accept it as my child." nar="Even the toys are pineapples. I should have expected this. I did not." mood="defeated">
+        <group position={[0, 0.06, 0]}><Pineapple s={0.26} face /></group>
+      </Collectible>
+      <Collectible label="Pineapple-Cat Plush" task="plush_cat" item="plushCat" position={[-2.0, 0.66, 1.75]} walk={[-2.0, 0.95]} hintY={0.4}
+        cat="It's a tiny plush of ME. In the hat. Someone made MERCH. I'm famous." nar="There is a plush toy of you. Wearing the hat. The pineapple empire has a gift shop now." mood="shocked">
+        <group scale={0.62}><PlushCat /></group>
+      </Collectible>
+      <Hot
+        label={packed ? 'Backpack — packed & ready!' : hasBag ? 'Pack the Backpack' : 'The Backpack'}
+        task={hasBag && !packed ? 'bag_pack' : undefined}
+        position={[-0.5, 0, 1.8]}
+        walk={[-0.5, 1.1]}
+        hintY={0.8}
+        use={async (s) => {
+          if (!hasBag) {
+            await s.cat('An empty backpack! For adventures. And snacks. Mostly snacks.', 'Mrp?', 'excited');
+            s.give('backpack');
+            await s.n('An explorer backpack. I wonder what you could possibly want to fill it with. I dread the answer.', 'suspicious');
+            s.task('bag_find');
+            return;
+          }
+          if (packed) {
+            await s.cat('All packed. Snacks: secured. Plush: secured. Festival: ready.', 'Mrrow!', 'proud');
+            return;
+          }
+          const items = game().progress.items;
+          const hasPine = items.includes('plushPineapple');
+          const hasCat = items.includes('plushCat');
+          if (hasPine && hasCat) {
+            await s.cat('Backpack, meet plushies. Plushies, backpack. We are going to the festival PREPARED.', 'Mrrp!', 'sparkle');
+            s.sfx('sparkle');
+            s.confetti();
+            s.flag('packed', true);
+            await s.n('You packed a stuffed pineapple AND a plush of yourself into a backpack. For a trip across the street. Thorough.', 'defeated');
+            s.task('bag_pack');
+          } else {
+            const missing = !hasPine && !hasCat ? 'the stuffed pineapple and your cat plush' : !hasPine ? 'the stuffed pineapple' : 'your cat plush';
+            await s.cat(`I can't pack yet — I still need ${missing}!`, 'Mrr?', 'stare');
+            await s.n(`Go find ${missing} first. I cannot believe I am helping with this.`, 'annoyed');
+          }
+        }}
+      >
+        <Backpack packed={packed} />
+      </Hot>
+    </>
+  );
+}
+
 /** A room exit (archway / door) that walks the cat through to another scene. */
 function GoSpot({ label, to, from, walk, position, rotation, children }: { label: string; to: SceneId; from?: SceneId; walk: [number, number]; position?: [number, number, number]; rotation?: [number, number, number]; children: ReactNode }) {
   return (
@@ -1053,6 +1160,9 @@ export function Bedroom() {
         <Part geo="box" args={[0.14, 0.14, 0.14]} color={P.sky} position={[0.15, 0.64, -0.05]} rotation={[0.3, 0.4, 0]} />
         <Part geo="cone" args={[0.1, 0.2, 5]} color={P.mint} position={[0.25, 0.66, 0.15]} />
       </group>
+
+      {/* pack-the-backpack mini-quest (find the stuffed pineapple + cat plush, pack before the festival) */}
+      <BackpackQuest />
       <Spot label="Toy Box" task="toybox" walk={[-2.0, 0.9]} position={[-2.0, 0.6, 1.6]} hintY={0.6} emote="excited"
         cat="SO many toys! I will play with the box." meow="Mrrp!" nar="A box of twenty toys. You have, naturally, selected the cardboard divider to attack." mood="calm" />
 

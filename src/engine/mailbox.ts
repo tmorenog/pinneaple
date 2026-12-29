@@ -6,6 +6,8 @@ export interface MailItem {
   dialogue: string;
   at: number;
   read?: boolean;
+  /** A reply the dev typed back to this idea (saved on this device). */
+  reply?: string;
 }
 
 const KEY = 'pcph-mailbox-v1';
@@ -32,6 +34,11 @@ export function addMail(scene: string, dialogue: string): MailItem[] {
 
 export function removeMail(id: number): MailItem[] {
   return save(getMail().filter((m) => m.id !== id));
+}
+
+/** Save (or clear) the dev's reply to a submission. */
+export function replyMail(id: number, reply: string): MailItem[] {
+  return save(getMail().map((m) => (m.id === id ? { ...m, reply: reply.trim() || undefined } : m)));
 }
 
 export function markAllRead(): MailItem[] {

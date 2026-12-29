@@ -14,7 +14,7 @@ import { TASKS, TASK_GOAL } from './data/tasks';
 import { ITEMS } from './data/items';
 import { SCENES, SPAWNS } from './data/scenes';
 import { Boundary, NoWebGL, isMobile } from './ui/Boundary';
-import { getMail, addMail, removeMail, markAllRead, type MailItem } from './engine/mailbox';
+import { getMail, addMail, removeMail, replyMail, markAllRead, type MailItem } from './engine/mailbox';
 import type { Beat, Screen, Speaker } from './engine/types';
 
 /** Forgiving WebGL options so a context is more likely to be granted on mobile Safari. */
@@ -236,19 +236,44 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
             <p style={{ marginTop: -6, opacity: 0.8 }}>{mail.length} idea{mail.length === 1 ? '' : 's'} so far:</p>
             <div className="mail-list">
               {mail.map((m) => (
-                <div key={m.id} className="mail-item">
-                  <div className="mail-scene">{m.scene || '(no scene)'}</div>
-                  {m.dialogue && <pre className="mail-dialogue">{m.dialogue}</pre>}
-                  <div className="mail-foot">
-                    <span>{new Date(m.at).toLocaleDateString()}</span>
-                    <button className="btn ghost mail-del" onClick={() => onChange(removeMail(m.id))}>🗑 Delete</button>
-                  </div>
-                </div>
+                <MailRow key={m.id} m={m} onChange={onChange} />
               ))}
             </div>
           </>
         )}
         <button className="btn big" style={{ marginTop: 10 }} onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
+
+/** One idea in the mailbox, with a reply box the dev can type back into. */
+function MailRow({ m, onChange }: { m: MailItem; onChange: (mm: MailItem[]) => void }) {
+  const [replying, setReplying] = useState(false);
+  const [text, setText] = useState(m.reply || '');
+  const saveReply = () => { onChange(replyMail(m.id, text)); setReplying(false); };
+  return (
+    <div className="mail-item">
+      <div className="mail-scene">{m.scene || '(no scene)'}</div>
+      {m.dialogue && <pre className="mail-dialogue">{m.dialogue}</pre>}
+      {m.reply && !replying && (
+        <div className="mail-reply"><b>Your reply:</b> {m.reply}</div>
+      )}
+      {replying && (
+        <div className="mail-reply-edit">
+          <textarea className="form-input" rows={2} value={text} maxLength={1000} placeholder="Write a reply…" onChange={(e) => setText(e.target.value)} />
+          <div className="mail-reply-btns">
+            <button className="btn primary" onClick={saveReply}>Save reply</button>
+            <button className="btn ghost" onClick={() => { setText(m.reply || ''); setReplying(false); }}>Cancel</button>
+          </div>
+        </div>
+      )}
+      <div className="mail-foot">
+        <span>{new Date(m.at).toLocaleDateString()}</span>
+        <span className="mail-foot-btns">
+          {!replying && <button className="btn ghost mail-del" onClick={() => setReplying(true)}>{m.reply ? '✏️ Edit reply' : '💬 Reply'}</button>}
+          <button className="btn ghost mail-del" onClick={() => onChange(removeMail(m.id))}>🗑 Delete</button>
+        </span>
       </div>
     </div>
   );
