@@ -6,6 +6,8 @@ import { createClient } from '@vercel/kv';
 
 const KEY = 'pcph:wall:v1';
 const MAX = 300; // keep the newest 300 ideas
+// Delete auth: the owner's WALL_ADMIN_KEY if set, otherwise the game's vault code.
+const DEFAULT_CODE = '88334';
 
 // Find the storage REST URL + token under whatever names the integration created
 // (Vercel KV, Upstash for Redis, or a prefixed variant like STORAGE_KV_REST_API_URL).
@@ -94,9 +96,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ items, id: item.id });
     }
     if (req.method === 'DELETE') {
-      // Deleting from the shared wall requires the owner's admin key (set WALL_ADMIN_KEY in Vercel).
-      const admin = process.env.WALL_ADMIN_KEY;
-      if (!admin || req.headers['x-admin-key'] !== admin) return res.status(403).json({ error: 'forbidden' });
+      // Deleting requires the vault code (or a stronger WALL_ADMIN_KEY if the owner set one).
+      const admin = process.env.WALL_ADMIN_KEY || DEFAULT_CODE;
+      if (req.headers['x-admin-key'] !== admin) return res.status(403).json({ error: 'forbidden' });
       const id = Number((req.query && req.query.id) || 0);
       const items = ((await kvClient().get(KEY)) || []).filter((m) => m.id !== id);
       await kvClient().set(KEY, items);

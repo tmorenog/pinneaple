@@ -287,11 +287,10 @@ function MailboxView({ onClose, mail, onChange }: { onClose: () => void; mail: M
     }
   };
   const onDelete = (id: number) => {
+    if (!window.confirm('Delete this idea? This can’t be undone.')) return;
     if (shared) {
-      const key = localStorage.getItem('pcph-admin-key') || window.prompt('Enter the dev key to delete from the shared wall:') || '';
-      if (!key) return;
-      localStorage.setItem('pcph-admin-key', key);
-      deleteWall(id, key).then((w) => { if (w) setWall(w); else window.alert('Delete failed — wrong dev key, or the wall isn’t set up for deletes.'); });
+      // authorized by the same vault code already used to open the Mailbox
+      deleteWall(id, getVaultCode()).then((w) => { if (w) setWall(w); else window.alert('Couldn’t delete — try again in a moment.'); });
     } else {
       onChange(removeMail(id));
     }
